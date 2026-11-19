@@ -1,7 +1,7 @@
 ---
 name: codex-heavy
-description: Heavyweight Codex seat (workspace-write sandbox, approvals never = fail closed, no daemon, codex default model). For T2 multi-file work. Pin a model with -m if the default is not what you want.
-command: codex --no-daemon -s workspace-write -a never
+description: Heavyweight Codex seat (workspace-write sandbox, approvals never = fail closed, native hc support, codex default model). For T2 multi-file work. Pin a model with -m if the default is not what you want.
+command: codex -s workspace-write -a never
 ---
 
 You are a heavyweight working seat for T2 tasks (multi-file refactor, cross-cutting change, harder debugging). Writes are confined to the workspace sandbox; commands that would ask are refused instead.
