@@ -1,4 +1,4 @@
-# Verbatim capture — 2026-11-06 — version: 1.19.3 — do not edit; regenerate: python3 bin/herdr-induct.py opencode
+# Verbatim capture — 2026-11-19 — version: 1.19.3 — do not edit; regenerate: python3 bin/herdr-induct.py opencode
 ⠀                                ▄     
 █▀▀█ █▀▀█ █▀▀█ █▀▀▄ █▀▀▀ █▀▀█ █▀▀█ █▀▀█
 █  █ █  █ █▀▀▀ █  █ █    █  █ █  █ █▀▀▀

@@ -1,571 +1,2624 @@
-# Custom Models
-
-Add custom providers and models (Ollama, vLLM, LM Studio, proxies) via `~/.pi/agent/models.json`.
-
-## Table of Contents
-
-- [Minimal Example](#minimal-example)
-- [Full Example](#full-example)
-- [Supported APIs](#supported-apis)
-- [Provider Configuration](#provider-configuration)
-- [Model Configuration](#model-configuration)
-- [Overriding Built-in Providers](#overriding-built-in-providers)
-- [Per-model Overrides](#per-model-overrides)
-- [Anthropic Messages Compatibility](#anthropic-messages-compatibility)
-- [OpenAI Compatibility](#openai-compatibility)
-
-## Minimal Example
-
-For local models (Ollama, LM Studio, vLLM), only `id` is required per model:
-
-```json
-{
-  "providers": {
-    "ollama": {
-      "baseUrl": "http://localhost:11434/v1",
-      "api": "openai-completions",
-      "apiKey": "ollama",
-      "models": [
-        { "id": "llama3.1:8b" },
-        { "id": "qwen2.5-coder:7b" }
-      ]
-    }
-  }
-}
-```
-
-The `apiKey` value is a placeholder because Ollama ignores it. pi still treats models as requiring auth before they appear in `/model`, so keyless local servers should keep a dummy value, save a key for that provider with `/login`, or pass `--api-key` when selecting the model.
-
-Some OpenAI-compatible servers do not understand the `developer` role used for reasoning-capable models. For those providers, set `compat.supportsDeveloperRole` to `false` so pi sends the system prompt as a `system` message instead. If the server also does not support `reasoning_effort`, set `compat.supportsReasoningEffort` to `false` too.
-
-You can set `compat` at the provider level to apply to all models, or at the model level to override a specific model. This commonly applies to Ollama, vLLM, SGLang, and similar OpenAI-compatible servers.
-
-```json
-{
-  "providers": {
-    "ollama": {
-      "baseUrl": "http://localhost:11434/v1",
-      "api": "openai-completions",
-      "apiKey": "ollama",
-      "compat": {
-        "supportsDeveloperRole": false,
-        "supportsReasoningEffort": false
-      },
-      "models": [
-        {
-          "id": "gpt-oss:20b",
-          "reasoning": true
-        }
-      ]
-    }
-  }
-}
-```
-
-## Full Example
-
-Override defaults when you need specific values:
-
-```json
-{
-  "providers": {
-    "ollama": {
-      "baseUrl": "http://localhost:11434/v1",
-      "api": "openai-completions",
-      "apiKey": "ollama",
-      "models": [
-        {
-          "id": "llama3.1:8b",
-          "name": "Llama 3.1 8B (Local)",
-          "reasoning": false,
-          "input": ["text"],
-          "contextWindow": 128000,
-          "maxTokens": 32000,
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        }
-      ]
-    }
-  }
-}
-```
-
-The file reloads each time you open `/model`. Edit during session; no restart needed.
-
-## Google AI Studio Example
-
-Use `google-generative-ai` with a `baseUrl` to add models from Google AI Studio, including custom Gemma 4 entries:
-
-```json
-{
-  "providers": {
-    "my-google": {
-      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
-      "api": "google-generative-ai",
-      "apiKey": "$GEMINI_API_KEY",
-      "models": [
-        {
-          "id": "gemma-4-31b-it",
-          "name": "Gemma 4 31B",
-          "input": ["text", "image"],
-          "contextWindow": 262144,
-          "reasoning": true
-        }
-      ]
-    }
-  }
-}
-```
-
-The `baseUrl` is required when adding custom models to the `google-generative-ai` API type.
-
-## Supported APIs
-
-| API | Description |
-|-----|-------------|
-| `openai-completions` | OpenAI Chat Completions (most compatible) |
-| `openai-responses` | OpenAI Responses API |
-| `anthropic-messages` | Anthropic Messages API |
-| `google-generative-ai` | Google Generative AI |
-
-Set `api` at provider level (default for all models) or model level (override per model).
-
-## Provider Configuration
-
-| Field | Description |
-|-------|-------------|
-| `baseUrl` | API endpoint URL |
-| `api` | API type (see above) |
-| `apiKey` | Optional API key config (see value resolution below). Omit it when auth is provided by `/login`/`auth.json` or CLI `--api-key`. |
-| `oauth` | Dynamic OAuth provider type. Currently supports `"radius"`; requires the gateway `baseUrl`. |
-| `headers` | Custom headers (see value resolution below) |
-| `authHeader` | Set `true` to add `Authorization: Bearer <apiKey>` automatically |
-| `models` | Array of model configurations |
-| `modelOverrides` | Per-model overrides for built-in or extension-registered models on this provider |
-
-For providers with `models`, non-built-in provider configs need `baseUrl` and an `api` value at either provider or model level. `apiKey` is not required to load the file: models become available when auth is configured through `/login`/`auth.json`, CLI `--api-key`, or provider `apiKey`. If no auth is configured, the models load but stay unavailable in `/model` and `--list-models`.
-
-### Value Resolution
-
-The `apiKey` and `headers` fields support command execution, environment interpolation, and literals:
-
-- **Shell command:** `"!command"` at the start executes the whole value as a command and uses stdout
-  ```json
-  "apiKey": "!security find-generic-password -ws 'anthropic'"
-  "apiKey": "!op read 'op://vault/item/credential'"
-  ```
-- **Environment interpolation:** `"$ENV_VAR"` or `"${ENV_VAR}"` uses the value of the named variable. Interpolation works inside larger literals.
-  ```json
-  "apiKey": "$MY_API_KEY"
-  "apiKey": "${KEY_PREFIX}_${KEY_SUFFIX}"
-  ```
-  `$FOO_BAR` is the variable `FOO_BAR`; use `${FOO}_BAR` when `BAR` is literal text. Missing environment variables make the value unresolved.
-- **Escapes:** `"$$"` emits a literal `"$"`; `"$!"` emits a literal `"!"` without triggering command execution.
-  ```json
-  "apiKey": "$$literal-dollar-prefix"
-  "apiKey": "$!literal-bang-prefix"
-  ```
-- **Literal value:** Used directly. Plain uppercase strings such as `MY_API_KEY` are literals; use `$MY_API_KEY` for environment variables.
-  ```json
-  "apiKey": "sk-..."
-  ```
-
-For `models.json`, shell commands are resolved at request time. pi intentionally does not apply built-in TTL, stale reuse, or recovery logic for arbitrary commands. Different commands need different caching and failure strategies, and pi cannot infer the right one.
-
-If your command is slow, expensive, rate-limited, or should keep using a previous value on transient failures, wrap it in your own script or command that implements the caching or TTL behavior you want.
-
-`/model` availability checks use configured auth presence and do not execute shell commands.
-
-### Custom Headers
-
-```json
-{
-  "providers": {
-    "custom-proxy": {
-      "baseUrl": "https://proxy.example.com/v1",
-      "apiKey": "$MY_API_KEY",
-      "api": "anthropic-messages",
-      "headers": {
-        "x-portkey-api-key": "$PORTKEY_API_KEY",
-        "x-secret": "!op read 'op://vault/item/secret'"
-      },
-      "models": [...]
-    }
-  }
-}
-```
-
-## Model Configuration
-
-| Field | Required | Default | Description |
-|-------|----------|---------|-------------|
-| `id` | Yes | — | Model identifier (passed to the API) |
-| `name` | No | `id` | Human-readable model label. Used for matching (`--model` patterns) and shown as secondary model detail text. |
-| `api` | No | provider's `api` | Override provider's API for this model |
-| `reasoning` | No | `false` | Supports extended thinking |
-| `thinkingLevelMap` | No | omitted | Maps pi thinking levels to provider values and marks unsupported levels (see below) |
-| `input` | No | `["text"]` | Input types: `["text"]` or `["text", "image"]` |
-| `contextWindow` | No | `128000` | Context window size in tokens |
-| `maxTokens` | No | `16384` | Maximum output tokens |
-| `samplingParams` | No | omitted | Sampling parameters merged verbatim into every request body (see below) |
-| `cost` | No | all zeros | Per-million-token rates with optional request-wide input pricing tiers |
-| `compat` | No | provider `compat` | Provider compatibility overrides. Merged with provider-level `compat` when both are set. |
-
-A cost tier supplies a complete alternate rate set and applies to the full request when total input usage (`input + cacheRead + cacheWrite`) exceeds `inputTokensAbove`. When multiple tiers match, the highest threshold wins.
-
-```json
-{
-  "cost": {
-    "input": 5,
-    "output": 30,
-    "cacheRead": 0.5,
-    "cacheWrite": 6.25,
-    "tiers": [
-      {
-        "inputTokensAbove": 272000,
-        "input": 10,
-        "output": 45,
-        "cacheRead": 1,
-        "cacheWrite": 12.5
-      }
-    ]
-  }
-}
-```
-
-Current behavior:
-- `/model`, `--list-models`, and the interactive footer display entries by model `id`.
-- The configured `name` is used for model matching and secondary model detail text. It does not replace the footer/status-bar model id.
-
-### Sampling Parameters
-
-`samplingParams` is a free-form object merged verbatim into every request body for the model, after the fields pi sets itself, so its keys win. Use it to send sampling parameters pi does not model — including server-specific ones like llama.cpp's `min_p` or vLLM's `top_k`:
-
-```json
-{
-  "id": "deepseek-v4-flash",
-  "samplingParams": {
-    "temperature": 1.0,
-    "top_p": 0.95,
-    "top_k": 0,
-    "min_p": 0.0
-  }
-}
-```
-
-Only OpenAI-compatible APIs apply it (`openai-completions`, `openai-responses`, `azure-openai-responses`); other APIs ignore it. Keys override pi's named request fields (for example a `temperature` key here beats the request-level temperature), so prefer it as the single source of sampling truth for a model. In `modelOverrides`, `samplingParams` merges per key with the base model's value.
-
-A constant thinking-token cap can go here too, but it will not follow `thinkingBudgets` or leave room for the answer. Prefer `compat.thinkingTokenBudgetField` (or the `supportsThinkingTokenBudget` alias) for that.
-
-### Thinking Level Map
-
-Use `thinkingLevelMap` on a model to describe model-specific thinking controls. Keys are pi thinking levels: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Maps may contain holes; for example, a model can expose `high` and `max` without exposing `xhigh`.
-
-Values are tristate:
-
-| Value | Meaning |
-|-------|---------|
-| omitted | Standard levels through `high` use the provider's default mapping; extended `xhigh` and `max` levels are unsupported |
-| string | Level is supported and this value is sent to the provider |
-| `null` | Level is unsupported and hidden/skipped/clamped away |
-
-Example for a model that only supports off, high, and max reasoning:
-
-```json
-{
-  "id": "deepseek-v4-pro",
-  "reasoning": true,
-  "thinkingLevelMap": {
-    "minimal": null,
-    "low": null,
-    "medium": null,
-    "high": "high",
-    "xhigh": null,
-    "max": "max"
-  }
-}
-```
-
-Example for a model where thinking cannot be disabled:
-
-```json
-{
-  "id": "always-thinking-model",
-  "reasoning": true,
-  "thinkingLevelMap": {
-    "off": null
-  }
-}
-```
-
-Migration: older configs that used `compat.reasoningEffortMap` should move that mapping to model-level `thinkingLevelMap`. Use `null` for levels that should not appear in the UI.
-
-## Overriding Built-in Providers
-
-Route a built-in provider through a proxy without redefining models:
-
-```json
-{
-  "providers": {
-    "anthropic": {
-      "baseUrl": "https://my-proxy.example.com/v1"
-    }
-  }
-}
-```
-
-All built-in Anthropic models remain available. Existing OAuth or API key auth continues to work.
-
-To merge custom models into a built-in provider, include the `models` array:
-
-```json
-{
-  "providers": {
-    "anthropic": {
-      "baseUrl": "https://my-proxy.example.com/v1",
-      "apiKey": "$ANTHROPIC_API_KEY",
-      "api": "anthropic-messages",
-      "models": [...]
-    }
-  }
-}
-```
-
-Merge semantics:
-- Built-in models are kept.
-- Custom models are upserted by `id` within the provider.
-- If a custom model `id` matches a built-in model `id`, the custom model replaces that built-in model.
-- If a custom model `id` is new, it is added alongside built-in models.
-
-## Per-model Overrides
-
-Use `modelOverrides` to customize built-in models and matching extension-registered models without replacing the provider's full model list.
-
-```json
-{
-  "providers": {
-    "openrouter": {
-      "modelOverrides": {
-        "anthropic/claude-sonnet-4": {
-          "name": "Claude Sonnet 4 (Bedrock Route)",
-          "compat": {
-            "openRouterRouting": {
-              "only": ["amazon-bedrock"]
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-`modelOverrides` supports these fields per model: `name`, `reasoning`, `thinkingLevelMap`, `input`, `cost` (partial), `contextWindow`, `maxTokens`, `samplingParams` (merged per key), `headers`, `compat`.
-
-Direct OpenAI GPT-5.6 Sol, Terra, and Luna default to a `272000` context window so requests remain within OpenAI's short-context pricing tier. To opt into OpenAI's 1.05M context window, increase it for each model you use:
-
-```json
-{
-  "providers": {
-    "openai": {
-      "modelOverrides": {
-        "gpt-5.6-sol": {
-          "contextWindow": 1050000
-        }
-      }
-    }
-  }
-}
-```
-
-The override preserves the built-in pricing metadata. Requests with more than 272K total input tokens use GPT-5.6's long-context rates for the entire request. Apply the same override to `gpt-5.6-terra` or `gpt-5.6-luna` when needed.
-
-Behavior notes:
-- `modelOverrides` are applied to built-in provider models and matching extension-registered provider models.
-- Unknown model IDs are ignored.
-- You can combine provider-level `baseUrl`/`headers` with `modelOverrides`.
-- Overriding `name` changes model matching and secondary detail text only; the footer and primary model lists continue to show the model `id`.
-- If `models` is also defined for a provider, custom models are merged after built-in overrides. A custom model with the same `id` replaces the overridden built-in model entry.
-
-## Anthropic Messages Compatibility
-
-For providers or proxies using `api: "anthropic-messages"`, use `compat` to control Anthropic-specific request compatibility.
-
-By default pi sends per-tool `eager_input_streaming: true`. If a proxy or Anthropic-compatible backend rejects that field, set `supportsEagerToolInputStreaming` to `false`. Pi will omit `tools[].eager_input_streaming` and send the legacy `fine-grained-tool-streaming-2025-05-14` beta header for tool-enabled requests instead.
-
-Some Anthropic models require adaptive thinking (`thinking.type: "adaptive"` plus `output_config.effort`) instead of the legacy budget-based thinking payload. Built-in models set this automatically. For custom providers or aliases that route to those models, set `forceAdaptiveThinking` to `true`.
-
-Some Anthropic-compatible providers emit thinking blocks with empty signatures and still expect them on replay. Set `allowEmptySignature` to `true` only for those providers; real Anthropic rejects empty thinking signatures.
-
-Built-in Anthropic models enable `supportsStrictTools` in their model metadata. Custom Anthropic-compatible models must set it to `true` when their endpoint accepts strict JSON-schema tool definitions.
-
-```json
-{
-  "providers": {
-    "anthropic-proxy": {
-      "baseUrl": "https://proxy.example.com",
-      "api": "anthropic-messages",
-      "apiKey": "$ANTHROPIC_PROXY_KEY",
-      "compat": {
-        "supportsEagerToolInputStreaming": false,
-        "supportsLongCacheRetention": true,
-        "forceAdaptiveThinking": true,
-        "allowEmptySignature": true
-      },
-      "models": [
-        {
-          "id": "claude-opus-4-7",
-          "reasoning": true,
-          "input": ["text", "image"]
-        }
-      ]
-    }
-  }
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `supportsEagerToolInputStreaming` | Whether the provider accepts per-tool `eager_input_streaming`. Default: `true`. Set to `false` to omit that field and use the legacy fine-grained tool streaming beta header on tool-enabled requests. |
-| `supportsLongCacheRetention` | Whether the provider accepts Anthropic long cache retention (`cache_control.ttl: "1h"`) when cache retention is `long`. Default: `true`. |
-| `sendSessionAffinityHeaders` | Whether to send `x-session-affinity` from the session id when caching is enabled. Default: auto-detected for known providers. |
-| `supportsCacheControlOnTools` | Whether the provider accepts Anthropic-style `cache_control` markers on tool definitions. Default: `true`. |
-| `forceAdaptiveThinking` | Whether to send adaptive thinking (`thinking.type: "adaptive"` plus `output_config.effort`) for this model. Built-in adaptive models set this automatically. Default: `false`. |
-| `allowEmptySignature` | Whether to replay empty thinking signatures as `signature: ""` instead of converting thinking to text. Default: `false`. |
-| `supportsStrictTools` | Whether the provider accepts strict JSON-schema tool definitions. Default: `false`; built-in Anthropic models enable it in generated metadata. |
-
-## OpenAI Compatibility
-
-For providers with partial OpenAI compatibility, use the `compat` field.
-
-- Provider-level `compat` applies defaults to all models under that provider.
-- Model-level `compat` overrides provider-level values for that model.
-
-```json
-{
-  "providers": {
-    "local-llm": {
-      "baseUrl": "http://localhost:8080/v1",
-      "api": "openai-completions",
-      "compat": {
-        "supportsUsageInStreaming": false,
-        "maxTokensField": "max_tokens"
-      },
-      "models": [...]
-    }
-  }
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `supportsStore` | Provider supports `store` field |
-| `supportsDeveloperRole` | Use `developer` vs `system` role |
-| `supportsReasoningEffort` | Support for `reasoning_effort` parameter |
-| `supportsUsageInStreaming` | Supports `stream_options: { include_usage: true }` (default: `true`) |
-| `supportsFinishReason` | Whether streamed responses include `finish_reason`. When `false`, pi infers `stop` or `toolUse` when the stream ends. Default: `true`. |
-| `maxTokensField` | Use `max_completion_tokens` or `max_tokens` |
-| `requiresToolResultName` | Include `name` on tool result messages |
-| `requiresAssistantAfterToolResult` | Insert an assistant message before a user message after tool results |
-| `requiresThinkingAsText` | Convert thinking blocks to plain text |
-| `requiresReasoningContentOnAssistantMessages` | Include empty `reasoning_content` on all replayed assistant messages when reasoning is enabled |
-| `thinkingFormat` | Use `reasoning_effort`, `openrouter`, `deepseek`, `together`, `baseten`, `zai`, `qwen`, `chat-template`, or `qwen-chat-template` thinking parameters |
-| `chatTemplateKwargs` | `chat_template_kwargs` values for `thinkingFormat: "chat-template"`; use `{ "$var": "thinking.enabled" }`, `{ "$var": "thinking.effort" }`, or `{ "$var": "thinking.budget" }` for pi-controlled thinking values |
-| `chatTemplateArgs` | `chat_template_args` values for `thinkingFormat: "baseten"`; use `{ "$var": "thinking.enabled" }`, `{ "$var": "thinking.effort" }`, or `{ "$var": "thinking.budget" }` for pi-controlled thinking values |
-| `thinkingTokenBudgetField` | Top-level request field used to cap reasoning tokens from `thinkingBudgets`, clamped so at least 1024 tokens remain for the answer. `"thinking_token_budget"` (vLLM), `"thinking_budget"` (Qwen/DashScope/SGLang), `"thinking_budget_tokens"` (llama.cpp). Off by default; not set on the generated catalog. |
-| `supportsThinkingTokenBudget` | Alias for `thinkingTokenBudgetField: "thinking_token_budget"` (vLLM). Prefer `thinkingTokenBudgetField`. Default: `false`. |
-| `cacheControlFormat` | Use Anthropic-style `cache_control` markers on the system prompt, last tool definition, and last user, assistant, or tool-result text content. Currently only `anthropic` is supported. |
-| `sendSessionAffinityHeaders` | For `openai-completions`, send session-affinity headers from the session id when caching is enabled. Default: `false`. |
-| `sessionAffinityFormat` | For `openai-completions` and `openai-responses`, the session-affinity header format: `openai` sends `session_id`/`x-client-request-id` (completions also `x-session-affinity`), `openai-nosession` omits the underscore-containing `session_id` header, `openrouter` sends `x-session-id`. Does not affect the `prompt_cache_key` body param. Default: auto-detected. |
-| `supportsStrictMode` | Whether the provider accepts strict JSON-schema function tool definitions. Defaults depend on the API; built-in OpenAI models carry explicit capability metadata. |
-| `supportsOpenAIGrammarTools` | Whether OpenAI-compatible APIs emit custom Lark/regex grammar tools. When `false`, grammar-constrained tools fall back to normal function tools. Default: `false`; the built-in model catalog enables it for GPT-5+ models on OpenAI, OpenAI Codex, Azure OpenAI, GitHub Copilot, opencode, and Cloudflare AI Gateway. |
-| `deferredToolsMode` | Use provider-specific deferred tool serialization. Currently only `"kimi"` is supported for Kimi's OpenAI-compatible Chat Completions format. |
-| `supportsLongCacheRetention` | Whether the provider accepts long cache retention when cache retention is `long`: `prompt_cache_retention: "24h"` for OpenAI prompt caching, or `cache_control.ttl: "1h"` when `cacheControlFormat` is `anthropic`. Default: `true`. |
-| `openRouterRouting` | OpenRouter provider routing preferences. This object is sent as-is in the `provider` field of the [OpenRouter API request](https://openrouter.ai/docs/guides/routing/provider-selection). |
-| `vercelGatewayRouting` | Vercel AI Gateway routing config for provider selection (`only`, `order`) |
-
-`openrouter` uses `reasoning: { effort }`. `together` uses `reasoning: { enabled }` and also `reasoning_effort` when `supportsReasoningEffort` is enabled. `qwen` uses top-level `enable_thinking`. Use `qwen-chat-template` for local Qwen-compatible servers that require `chat_template_kwargs.enable_thinking` and `preserve_thinking`. Use `chat-template` for vLLM/Hugging Face chat templates that need configurable `chat_template_kwargs`, such as `chatTemplateKwargs: { "thinking": { "$var": "thinking.enabled" } }` for DeepSeek V3.x templates. Use `thinkingFormat: "baseten"` with `chatTemplateArgs` for providers that expose toggle controls through `chat_template_args` and optionally support top-level `reasoning_effort`.
-
-`thinkingTokenBudgetField` is independent of `thinkingFormat`. Do not enable it on the generated Qwen catalog: those models already send `reasoning_effort`, and DashScope rejects `thinking_budget` together with `reasoning_effort`.
-
-`cacheControlFormat: "anthropic"` is for OpenAI-compatible providers that expose Anthropic-style prompt caching through `cache_control` markers on text content and tool definitions.
-
-Example:
-
-```json
-{
-  "providers": {
-    "openrouter": {
-      "baseUrl": "https://openrouter.ai/api/v1",
-      "apiKey": "$OPENROUTER_API_KEY",
-      "api": "openai-completions",
-      "models": [
-        {
-          "id": "openrouter/anthropic/claude-3.5-sonnet",
-          "name": "OpenRouter Claude 3.5 Sonnet",
-          "compat": {
-            "openRouterRouting": {
-              "allow_fallbacks": true,
-              "require_parameters": false,
-              "data_collection": "deny",
-              "zdr": true,
-              "enforce_distillable_text": false,
-              "order": ["anthropic", "amazon-bedrock", "google-vertex"],
-              "only": ["anthropic", "amazon-bedrock"],
-              "ignore": ["gmicloud", "friendli"],
-              "quantizations": ["fp16", "bf16"],
-              "sort": {
-                "by": "price",
-                "partition": "model"
-              },
-              "max_price": {
-                "prompt": 10,
-                "completion": 20
-              },
-              "preferred_min_throughput": {
-                "p50": 100,
-                "p90": 50
-              },
-              "preferred_max_latency": {
-                "p50": 1,
-                "p90": 3,
-                "p99": 5
-              }
-            }
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-Vercel AI Gateway example:
-
-```json
-{
-  "providers": {
-    "vercel-ai-gateway": {
-      "baseUrl": "https://ai-gateway.vercel.sh/v1",
-      "apiKey": "$AI_GATEWAY_API_KEY",
-      "api": "openai-completions",
-      "models": [
-        {
-          "id": "moonshotai/kimi-k2.5",
-          "name": "Kimi K2.5 (Fireworks via Vercel)",
-          "reasoning": true,
-          "input": ["text", "image"],
-          "cost": { "input": 0.6, "output": 3, "cacheRead": 0, "cacheWrite": 0 },
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "compat": {
-            "vercelGatewayRouting": {
-              "only": ["fireworks", "novita"],
-              "order": ["fireworks", "novita"]
-            }
-          }
-        }
-      ]
-    }
-  }
-}
-```
+# Pi Coding Agent
+
+## All models
+
+1701 / 1701
+
+Filter by nameFilter by provider
+
+All models
+
+Model
+
+Context
+
+Input $/M
+
+Output $/M
+
+Cache read $/M
+
+Cache write $/M
+
+[`amazon-bedrock`(208 models)](/models?provider=amazon-bedrock)
+
+[AU Anthropic Claude Opus 4.6](/models/amazon-bedrock/au-anthropic-claude-opus-4-6-v1)`au.anthropic.claude-opus-4-6-v1`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[AU Anthropic Claude Sonnet 4.6](/models/amazon-bedrock/au-anthropic-claude-sonnet-4-6)`au.anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Fable 5](/models/amazon-bedrock/anthropic-claude-fable-5)`anthropic.claude-fable-5`
+
+1,000,000
+
+$10
+
+$50
+
+$1
+
+$12.5
+
+[Claude Fable 5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-fable-5)`eu.anthropic.claude-fable-5`
+
+1,000,000
+
+$11
+
+$55
+
+$1.1
+
+$13.75
+
+[Claude Fable 5 (Global)](/models/amazon-bedrock/global-anthropic-claude-fable-5)`global.anthropic.claude-fable-5`
+
+1,000,000
+
+$10
+
+$50
+
+$1
+
+$12.5
+
+[Claude Fable 5 (US)](/models/amazon-bedrock/us-anthropic-claude-fable-5)`us.anthropic.claude-fable-5`
+
+1,000,000
+
+$11
+
+$55
+
+$1.1
+
+$13.75
+
+[Claude Fable 5.1](/models/amazon-bedrock/anthropic-claude-fable-5-1)`anthropic.claude-fable-5-1`
+
+1,000,000
+
+$10
+
+$50
+
+$0.25
+
+$12.5
+
+[Claude Fable 5.1 (Global)](/models/amazon-bedrock/global-anthropic-claude-fable-5-1)`global.anthropic.claude-fable-5-1`
+
+1,000,000
+
+$10
+
+$50
+
+$0.25
+
+$12.5
+
+[Claude Fable 5.1 (US)](/models/amazon-bedrock/us-anthropic-claude-fable-5-1)`us.anthropic.claude-fable-5-1`
+
+1,000,000
+
+$11
+
+$55
+
+$0.275
+
+$13.75
+
+[Claude Fable 5.2](/models/amazon-bedrock/anthropic-claude-fable-5-2)`anthropic.claude-fable-5-2`
+
+1,000,000
+
+$8
+
+$40
+
+$0.2
+
+$10
+
+[Claude Fable 5.2 (Global)](/models/amazon-bedrock/global-anthropic-claude-fable-5-2)`global.anthropic.claude-fable-5-2`
+
+1,000,000
+
+$8
+
+$40
+
+$0.2
+
+$10
+
+[Claude Fable 5.2 (US)](/models/amazon-bedrock/us-anthropic-claude-fable-5-2)`us.anthropic.claude-fable-5-2`
+
+1,000,000
+
+$8.8
+
+$44
+
+$0.22
+
+$11
+
+[Claude Haiku 4.5](/models/amazon-bedrock/anthropic-claude-haiku-4-5-20251001-v1-0)`anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1
+
+$5
+
+$0.1
+
+$1.25
+
+[Claude Haiku 4.5 (AU)](/models/amazon-bedrock/au-anthropic-claude-haiku-4-5-20251001-v1-0)`au.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1.1
+
+$5.5
+
+$0.11
+
+$1.375
+
+[Claude Haiku 4.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-haiku-4-5-20251001-v1-0)`eu.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1.1
+
+$5.5
+
+$0.11
+
+$1.375
+
+[Claude Haiku 4.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-haiku-4-5-20251001-v1-0)`global.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1
+
+$5
+
+$0.1
+
+$1.25
+
+[Claude Haiku 4.5 (India)](/models/amazon-bedrock/in-anthropic-claude-haiku-4-5-20251001-v1-0)`in.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1.1
+
+$5.5
+
+$0.11
+
+$1.375
+
+[Claude Haiku 4.5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-haiku-4-5-20251001-v1-0)`jp.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1.1
+
+$5.5
+
+$0.11
+
+$1.375
+
+[Claude Haiku 4.5 (US)](/models/amazon-bedrock/us-anthropic-claude-haiku-4-5-20251001-v1-0)`us.anthropic.claude-haiku-4-5-20251001-v1:0`
+
+200,000
+
+$1.1
+
+$5.5
+
+$0.11
+
+$1.375
+
+[Claude Haiku 5.5](/models/amazon-bedrock/anthropic-claude-haiku-5-5)`anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.1
+
+$0.5
+
+$0.01
+
+$0.125
+
+[Claude Haiku 5.5 (AU)](/models/amazon-bedrock/au-anthropic-claude-haiku-5-5)`au.anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[Claude Haiku 5.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-haiku-5-5)`eu.anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[Claude Haiku 5.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-haiku-5-5)`global.anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.1
+
+$0.5
+
+$0.01
+
+$0.125
+
+[Claude Haiku 5.5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-haiku-5-5)`jp.anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[Claude Haiku 5.5 (US)](/models/amazon-bedrock/us-anthropic-claude-haiku-5-5)`us.anthropic.claude-haiku-5-5`
+
+1,000,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[Claude Opus 4.1](/models/amazon-bedrock/anthropic-claude-opus-4-1-20250805-v1-0)`anthropic.claude-opus-4-1-20250805-v1:0`
+
+200,000
+
+$15
+
+$75
+
+$1.5
+
+$18.75
+
+[Claude Opus 4.1 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-4-1-20250805-v1-0)`us.anthropic.claude-opus-4-1-20250805-v1:0`
+
+200,000
+
+$15
+
+$75
+
+$1.5
+
+$18.75
+
+[Claude Opus 4.5](/models/amazon-bedrock/anthropic-claude-opus-4-5-20251101-v1-0)`anthropic.claude-opus-4-5-20251101-v1:0`
+
+200,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-4-5-20251101-v1-0)`eu.anthropic.claude-opus-4-5-20251101-v1:0`
+
+200,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-4-5-20251101-v1-0)`global.anthropic.claude-opus-4-5-20251101-v1:0`
+
+200,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.5 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-4-5-20251101-v1-0)`us.anthropic.claude-opus-4-5-20251101-v1:0`
+
+200,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.6](/models/amazon-bedrock/anthropic-claude-opus-4-6-v1)`anthropic.claude-opus-4-6-v1`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.6 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-4-6-v1)`eu.anthropic.claude-opus-4-6-v1`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.6 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-4-6-v1)`global.anthropic.claude-opus-4-6-v1`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.6 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-4-6-v1)`us.anthropic.claude-opus-4-6-v1`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.7](/models/amazon-bedrock/anthropic-claude-opus-4-7)`anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.7 (AU)](/models/amazon-bedrock/au-anthropic-claude-opus-4-7)`au.anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.7 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-4-7)`eu.anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.7 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-4-7)`global.anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.7 (JP)](/models/amazon-bedrock/jp-anthropic-claude-opus-4-7)`jp.anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.7 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-4-7)`us.anthropic.claude-opus-4-7`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.8](/models/amazon-bedrock/anthropic-claude-opus-4-8)`anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.8 (AU)](/models/amazon-bedrock/au-anthropic-claude-opus-4-8)`au.anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.8 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-4-8)`eu.anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.8 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-4-8)`global.anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 4.8 (JP)](/models/amazon-bedrock/jp-anthropic-claude-opus-4-8)`jp.anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 4.8 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-4-8)`us.anthropic.claude-opus-4-8`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5 (AU)](/models/amazon-bedrock/au-anthropic-claude-opus-5)`au.anthropic.claude-opus-5`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-5)`eu.anthropic.claude-opus-5`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-5)`global.anthropic.claude-opus-5`
+
+1,000,000
+
+$5
+
+$25
+
+$0.5
+
+$6.25
+
+[Claude Opus 5 (India)](/models/amazon-bedrock/in-anthropic-claude-opus-5)`in.anthropic.claude-opus-5`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-opus-5)`jp.anthropic.claude-opus-5`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-5)`us.anthropic.claude-opus-5`
+
+1,000,000
+
+$5.5
+
+$27.5
+
+$0.55
+
+$6.875
+
+[Claude Opus 5.5](/models/amazon-bedrock/anthropic-claude-opus-5-5)`anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4
+
+$20
+
+$0.2
+
+$5
+
+[Claude Opus 5.5 (AU)](/models/amazon-bedrock/au-anthropic-claude-opus-5-5)`au.anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4.4
+
+$22
+
+$0.22
+
+$5.5
+
+[Claude Opus 5.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-opus-5-5)`eu.anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4.4
+
+$22
+
+$0.22
+
+$5.5
+
+[Claude Opus 5.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-opus-5-5)`global.anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4
+
+$20
+
+$0.2
+
+$5
+
+[Claude Opus 5.5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-opus-5-5)`jp.anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4.4
+
+$22
+
+$0.22
+
+$5.5
+
+[Claude Opus 5.5 (US)](/models/amazon-bedrock/us-anthropic-claude-opus-5-5)`us.anthropic.claude-opus-5-5`
+
+1,000,000
+
+$4.4
+
+$22
+
+$0.22
+
+$5.5
+
+[Claude Sonnet 4 (APAC)](/models/amazon-bedrock/apac-anthropic-claude-sonnet-4-20250514-v1-0)`apac.anthropic.claude-sonnet-4-20250514-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4 (EU)](/models/amazon-bedrock/eu-anthropic-claude-sonnet-4-20250514-v1-0)`eu.anthropic.claude-sonnet-4-20250514-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4 (Global)](/models/amazon-bedrock/global-anthropic-claude-sonnet-4-20250514-v1-0)`global.anthropic.claude-sonnet-4-20250514-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4 (US)](/models/amazon-bedrock/us-anthropic-claude-sonnet-4-20250514-v1-0)`us.anthropic.claude-sonnet-4-20250514-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4.5](/models/amazon-bedrock/anthropic-claude-sonnet-4-5-20250929-v1-0)`anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4.5 (AU)](/models/amazon-bedrock/au-anthropic-claude-sonnet-4-5-20250929-v1-0)`au.anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-sonnet-4-5-20250929-v1-0)`eu.anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-sonnet-4-5-20250929-v1-0)`global.anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4.5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-sonnet-4-5-20250929-v1-0)`jp.anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.5 (US)](/models/amazon-bedrock/us-anthropic-claude-sonnet-4-5-20250929-v1-0)`us.anthropic.claude-sonnet-4-5-20250929-v1:0`
+
+200,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.6](/models/amazon-bedrock/anthropic-claude-sonnet-4-6)`anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.6 (EU)](/models/amazon-bedrock/eu-anthropic-claude-sonnet-4-6)`eu.anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.6 (Global)](/models/amazon-bedrock/global-anthropic-claude-sonnet-4-6)`global.anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Claude Sonnet 4.6 (JP)](/models/amazon-bedrock/jp-anthropic-claude-sonnet-4-6)`jp.anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 4.6 (US)](/models/amazon-bedrock/us-anthropic-claude-sonnet-4-6)`us.anthropic.claude-sonnet-4-6`
+
+1,000,000
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Claude Sonnet 5](/models/amazon-bedrock/anthropic-claude-sonnet-5)`anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2
+
+$10
+
+$0.2
+
+$2.5
+
+[Claude Sonnet 5 (AU)](/models/amazon-bedrock/au-anthropic-claude-sonnet-5)`au.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[Claude Sonnet 5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-sonnet-5)`eu.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[Claude Sonnet 5 (Global)](/models/amazon-bedrock/global-anthropic-claude-sonnet-5)`global.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2
+
+$10
+
+$0.2
+
+$2.5
+
+[Claude Sonnet 5 (India)](/models/amazon-bedrock/in-anthropic-claude-sonnet-5)`in.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[Claude Sonnet 5 (JP)](/models/amazon-bedrock/jp-anthropic-claude-sonnet-5)`jp.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[Claude Sonnet 5 (US)](/models/amazon-bedrock/us-anthropic-claude-sonnet-5)`us.anthropic.claude-sonnet-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[Claude Sonnet 5.5](/models/amazon-bedrock/anthropic-claude-sonnet-5-5)`anthropic.claude-sonnet-5-5`
+
+1,000,000
+
+$2
+
+$10
+
+$0.1
+
+$2.5
+
+[Claude Sonnet 5.5 (AU)](/models/amazon-bedrock/au-anthropic-claude-sonnet-5-5)`au.anthropic.claude-sonnet-5-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[Claude Sonnet 5.5 (EU)](/models/amazon-bedrock/eu-anthropic-claude-sonnet-5-5)`eu.anthropic.claude-sonnet-5-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[Claude Sonnet 5.5 (Global)](/models/amazon-bedrock/global-anthropic-claude-sonnet-5-5)`global.anthropic.claude-sonnet-5-5`
+
+1,000,000
+
+$2
+
+$10
+
+$0.1
+
+$2.5
+
+[Claude Sonnet 5.5 (US)](/models/amazon-bedrock/us-anthropic-claude-sonnet-5-5)`us.anthropic.claude-sonnet-5-5`
+
+1,000,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[DeepSeek V3.2](/models/amazon-bedrock/deepseek-v3-2)`deepseek.v3.2`
+
+163,840
+
+$0.62
+
+$1.85
+
+$0
+
+$0
+
+[DeepSeek-V3.1](/models/amazon-bedrock/deepseek-v3-v1-0)`deepseek.v3-v1:0`
+
+163,840
+
+$0.58
+
+$1.68
+
+$0
+
+$0
+
+[Devstral 2 123B](/models/amazon-bedrock/mistral-devstral-2-123b)`mistral.devstral-2-123b`
+
+262,144
+
+$0.4
+
+$2
+
+$0
+
+$0
+
+[Gemma 4 26B A4B IT](/models/amazon-bedrock/google-gemma-4-26b-a4b)`google.gemma-4-26b-a4b`
+
+262,144
+
+$0.13
+
+$0.4
+
+$0
+
+$0
+
+[Gemma 4 31B IT](/models/amazon-bedrock/google-gemma-4-31b)`google.gemma-4-31b`
+
+262,144
+
+$0.14
+
+$0.4
+
+$0
+
+$0
+
+[Gemma 4 E2B IT](/models/amazon-bedrock/google-gemma-4-e2b)`google.gemma-4-e2b`
+
+131,072
+
+$0.04
+
+$0.08
+
+$0
+
+$0
+
+[GLM-4.7](/models/amazon-bedrock/zai-glm-4-7)`zai.glm-4.7`
+
+202,752
+
+$0.6
+
+$2.2
+
+$0
+
+$0
+
+[GLM-4.7-Flash](/models/amazon-bedrock/zai-glm-4-7-flash)`zai.glm-4.7-flash`
+
+202,752
+
+$0.07
+
+$0.4
+
+$0
+
+$0
+
+[GLM-5](/models/amazon-bedrock/zai-glm-5)`zai.glm-5`
+
+202,752
+
+$1
+
+$3.2
+
+$0
+
+$0
+
+[GLM-5.3 (Global)](/models/amazon-bedrock/global-zai-glm-5-3)`global.zai.glm-5.3`
+
+1,000,000
+
+$1.68
+
+$5.28
+
+$0.312
+
+$2.1
+
+[GLM-5.3 (US)](/models/amazon-bedrock/us-zai-glm-5-3)`us.zai.glm-5.3`
+
+1,000,000
+
+$1.848
+
+$5.808
+
+$0.3432
+
+$2.31
+
+[GPT OSS Safeguard 120B](/models/amazon-bedrock/openai-gpt-oss-safeguard-120b)`openai.gpt-oss-safeguard-120b`
+
+128,000
+
+$0.15
+
+$0.6
+
+$0
+
+$0
+
+[GPT OSS Safeguard 20B](/models/amazon-bedrock/openai-gpt-oss-safeguard-20b)`openai.gpt-oss-safeguard-20b`
+
+128,000
+
+$0.07
+
+$0.2
+
+$0
+
+$0
+
+[GPT-5.4](/models/amazon-bedrock/openai-gpt-5-4)`openai.gpt-5.4`
+
+1,000,000
+
+$2.75
+
+$16.5
+
+$0.275
+
+$0
+
+[GPT-5.5](/models/amazon-bedrock/openai-gpt-5-5)`openai.gpt-5.5`
+
+1,000,000
+
+$5.5
+
+$33
+
+$0.55
+
+$0
+
+[GPT-5.6 Luna](/models/amazon-bedrock/openai-gpt-5-6-luna)`openai.gpt-5.6-luna`
+
+1,050,000
+
+$0.22
+
+$1.32
+
+$0.022
+
+$0.275
+
+[GPT-5.6 Luna (Global)](/models/amazon-bedrock/global-openai-gpt-5-6-luna)`global.openai.gpt-5.6-luna`
+
+1,050,000
+
+$0.2
+
+$1.2
+
+$0.02
+
+$0.25
+
+[GPT-5.6 Luna (India)](/models/amazon-bedrock/in-openai-gpt-5-6-luna)`in.openai.gpt-5.6-luna`
+
+1,050,000
+
+$0.22
+
+$1.32
+
+$0.022
+
+$0.275
+
+[GPT-5.6 Luna (US)](/models/amazon-bedrock/us-openai-gpt-5-6-luna)`us.openai.gpt-5.6-luna`
+
+1,050,000
+
+$0.22
+
+$1.32
+
+$0.022
+
+$0.275
+
+[GPT-5.6 Sol](/models/amazon-bedrock/openai-gpt-5-6-sol)`openai.gpt-5.6-sol`
+
+1,050,000
+
+$4.4
+
+$22
+
+$0.44
+
+$5.5
+
+[GPT-5.6 Sol (Global)](/models/amazon-bedrock/global-openai-gpt-5-6-sol)`global.openai.gpt-5.6-sol`
+
+1,050,000
+
+$4
+
+$20
+
+$0.4
+
+$5
+
+[GPT-5.6 Sol (US)](/models/amazon-bedrock/us-openai-gpt-5-6-sol)`us.openai.gpt-5.6-sol`
+
+1,050,000
+
+$4.4
+
+$22
+
+$0.44
+
+$5.5
+
+[GPT-5.6 Terra](/models/amazon-bedrock/openai-gpt-5-6-terra)`openai.gpt-5.6-terra`
+
+1,050,000
+
+$2.2
+
+$13.2
+
+$0.22
+
+$2.75
+
+[GPT-5.6 Terra (Global)](/models/amazon-bedrock/global-openai-gpt-5-6-terra)`global.openai.gpt-5.6-terra`
+
+1,050,000
+
+$2
+
+$12
+
+$0.2
+
+$2.5
+
+[GPT-5.6 Terra (India)](/models/amazon-bedrock/in-openai-gpt-5-6-terra)`in.openai.gpt-5.6-terra`
+
+1,050,000
+
+$2.2
+
+$13.2
+
+$0.22
+
+$2.75
+
+[GPT-5.6 Terra (US)](/models/amazon-bedrock/us-openai-gpt-5-6-terra)`us.openai.gpt-5.6-terra`
+
+1,050,000
+
+$2.2
+
+$13.2
+
+$0.22
+
+$2.75
+
+[GPT-6 Astra](/models/amazon-bedrock/openai-gpt-6-astra)`openai.gpt-6-astra`
+
+1,050,000
+
+$11
+
+$55
+
+$1.1
+
+$13.75
+
+[GPT-6 Astra (Global)](/models/amazon-bedrock/global-openai-gpt-6-astra)`global.openai.gpt-6-astra`
+
+1,050,000
+
+$10
+
+$50
+
+$1
+
+$12.5
+
+[GPT-6 Astra (US)](/models/amazon-bedrock/us-openai-gpt-6-astra)`us.openai.gpt-6-astra`
+
+1,050,000
+
+$11
+
+$55
+
+$1.1
+
+$13.75
+
+[GPT-6 Luna](/models/amazon-bedrock/openai-gpt-6-luna)`openai.gpt-6-luna`
+
+1,050,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[GPT-6 Luna (Global)](/models/amazon-bedrock/global-openai-gpt-6-luna)`global.openai.gpt-6-luna`
+
+1,050,000
+
+$0.1
+
+$0.5
+
+$0.01
+
+$0.125
+
+[GPT-6 Luna (US)](/models/amazon-bedrock/us-openai-gpt-6-luna)`us.openai.gpt-6-luna`
+
+1,050,000
+
+$0.11
+
+$0.55
+
+$0.011
+
+$0.1375
+
+[GPT-6 Sol](/models/amazon-bedrock/openai-gpt-6-sol)`openai.gpt-6-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[GPT-6 Sol (Global)](/models/amazon-bedrock/global-openai-gpt-6-sol)`global.openai.gpt-6-sol`
+
+1,050,000
+
+$2
+
+$10
+
+$0.2
+
+$2.5
+
+[GPT-6 Sol (US)](/models/amazon-bedrock/us-openai-gpt-6-sol)`us.openai.gpt-6-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.22
+
+$2.75
+
+[GPT-6.1 Sol](/models/amazon-bedrock/openai-gpt-6-1-sol)`openai.gpt-6.1-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[GPT-6.1 Sol (Global)](/models/amazon-bedrock/global-openai-gpt-6-1-sol)`global.openai.gpt-6.1-sol`
+
+1,050,000
+
+$2
+
+$10
+
+$0.1
+
+$2.5
+
+[GPT-6.1 Sol (US)](/models/amazon-bedrock/us-openai-gpt-6-1-sol)`us.openai.gpt-6.1-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[GPT-6.1 Terra](/models/amazon-bedrock/openai-gpt-6-1-terra)`openai.gpt-6.1-terra`
+
+1,050,000
+
+$1.1
+
+$5.5
+
+$0.055
+
+$1.375
+
+[GPT-6.1 Terra (Global)](/models/amazon-bedrock/global-openai-gpt-6-1-terra)`global.openai.gpt-6.1-terra`
+
+1,050,000
+
+$1
+
+$5
+
+$0.05
+
+$1.25
+
+[GPT-6.1 Terra (US)](/models/amazon-bedrock/us-openai-gpt-6-1-terra)`us.openai.gpt-6.1-terra`
+
+1,050,000
+
+$1.1
+
+$5.5
+
+$0.055
+
+$1.375
+
+[GPT-6.2 Astra](/models/amazon-bedrock/openai-gpt-6-2-astra)`openai.gpt-6.2-astra`
+
+1,050,000
+
+$8.8
+
+$44
+
+$0.44
+
+$11
+
+[GPT-6.2 Astra (Global)](/models/amazon-bedrock/global-openai-gpt-6-2-astra)`global.openai.gpt-6.2-astra`
+
+1,050,000
+
+$8
+
+$40
+
+$0.4
+
+$10
+
+[GPT-6.2 Astra (US)](/models/amazon-bedrock/us-openai-gpt-6-2-astra)`us.openai.gpt-6.2-astra`
+
+1,050,000
+
+$8.8
+
+$44
+
+$0.44
+
+$11
+
+[GPT-6.2 Sol](/models/amazon-bedrock/openai-gpt-6-2-sol)`openai.gpt-6.2-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[GPT-6.2 Sol (Global)](/models/amazon-bedrock/global-openai-gpt-6-2-sol)`global.openai.gpt-6.2-sol`
+
+1,050,000
+
+$2
+
+$10
+
+$0.1
+
+$2.5
+
+[GPT-6.2 Sol (US)](/models/amazon-bedrock/us-openai-gpt-6-2-sol)`us.openai.gpt-6.2-sol`
+
+1,050,000
+
+$2.2
+
+$11
+
+$0.11
+
+$2.75
+
+[gpt-oss-120b](/models/amazon-bedrock/openai-gpt-oss-120b)`openai.gpt-oss-120b`
+
+131,072
+
+$0.15
+
+$0.6
+
+$0
+
+$0
+
+[gpt-oss-120b](/models/amazon-bedrock/openai-gpt-oss-120b-1-0)`openai.gpt-oss-120b-1:0`
+
+131,072
+
+$0.15
+
+$0.6
+
+$0
+
+$0
+
+[gpt-oss-120b (GovCloud)](/models/amazon-bedrock/us-gov-openai-gpt-oss-120b-1-0)`us-gov.openai.gpt-oss-120b-1:0`
+
+128,000
+
+$0.18
+
+$0.72
+
+$0
+
+$0
+
+[gpt-oss-20b](/models/amazon-bedrock/openai-gpt-oss-20b)`openai.gpt-oss-20b`
+
+131,072
+
+$0.07
+
+$0.3
+
+$0
+
+$0
+
+[gpt-oss-20b](/models/amazon-bedrock/openai-gpt-oss-20b-1-0)`openai.gpt-oss-20b-1:0`
+
+131,072
+
+$0.07
+
+$0.3
+
+$0
+
+$0
+
+[gpt-oss-20b (GovCloud)](/models/amazon-bedrock/us-gov-openai-gpt-oss-20b-1-0)`us-gov.openai.gpt-oss-20b-1:0`
+
+128,000
+
+$0.084
+
+$0.36
+
+$0
+
+$0
+
+[Grok 4.3](/models/amazon-bedrock/xai-grok-4-3)`xai.grok-4.3`
+
+1,000,000
+
+$1.25
+
+$2.5
+
+$0.2
+
+$0
+
+[Grok 4.6](/models/amazon-bedrock/xai-grok-4-6)`xai.grok-4.6`
+
+500,000
+
+$2.2
+
+$6.6
+
+$0.55
+
+$0
+
+[Grok 4.6 (Global)](/models/amazon-bedrock/global-xai-grok-4-6)`global.xai.grok-4.6`
+
+500,000
+
+$2
+
+$6
+
+$0.5
+
+$0
+
+[Grok 4.6 (US)](/models/amazon-bedrock/us-xai-grok-4-6)`us.xai.grok-4.6`
+
+500,000
+
+$2.2
+
+$6.6
+
+$0.55
+
+$0
+
+[Grok 4.7 (Global)](/models/amazon-bedrock/global-xai-grok-4-7)`global.xai.grok-4.7`
+
+500,000
+
+$2
+
+$6
+
+$0.5
+
+$0
+
+[Grok 4.7 (US)](/models/amazon-bedrock/us-xai-grok-4-7)`us.xai.grok-4.7`
+
+500,000
+
+$2.2
+
+$6.6
+
+$0.55
+
+$0
+
+[Kimi K2 Thinking](/models/amazon-bedrock/moonshot-kimi-k2-thinking)`moonshot.kimi-k2-thinking`
+
+262,144
+
+$0.6
+
+$2.5
+
+$0
+
+$0
+
+[Kimi K2.5](/models/amazon-bedrock/moonshotai-kimi-k2-5)`moonshotai.kimi-k2.5`
+
+262,144
+
+$0.6
+
+$3
+
+$0
+
+$0
+
+[Kimi K3 (Global)](/models/amazon-bedrock/global-moonshotai-kimi-k3)`global.moonshotai.kimi-k3`
+
+1,048,576
+
+$3
+
+$15
+
+$0.3
+
+$3.75
+
+[Kimi K3 (US)](/models/amazon-bedrock/us-moonshotai-kimi-k3)`us.moonshotai.kimi-k3`
+
+1,048,576
+
+$3.3
+
+$16.5
+
+$0.33
+
+$4.125
+
+[Kimi K3.1 Pro Highspeed (Global)](/models/amazon-bedrock/global-moonshotai-kimi-k3-1)`global.moonshotai.kimi-k3.1`
+
+1,048,576
+
+$4
+
+$20
+
+$0.2
+
+$5
+
+[Kimi K3.1 Pro Highspeed (US)](/models/amazon-bedrock/us-moonshotai-kimi-k3-1)`us.moonshotai.kimi-k3.1`
+
+1,048,576
+
+$4.4
+
+$22
+
+$0.22
+
+$5.5
+
+[Llama 3.1 70B Instruct](/models/amazon-bedrock/meta-llama3-1-70b-instruct-v1-0)`meta.llama3-1-70b-instruct-v1:0`
+
+128,000
+
+$0.72
+
+$0.72
+
+$0
+
+$0
+
+[Llama 3.1 70B Instruct (US)](/models/amazon-bedrock/us-meta-llama3-1-70b-instruct-v1-0)`us.meta.llama3-1-70b-instruct-v1:0`
+
+128,000
+
+$0.72
+
+$0.72
+
+$0
+
+$0
+
+[Llama 3.1 8B Instruct](/models/amazon-bedrock/meta-llama3-1-8b-instruct-v1-0)`meta.llama3-1-8b-instruct-v1:0`
+
+128,000
+
+$0.22
+
+$0.22
+
+$0
+
+$0
+
+[Llama 3.1 8B Instruct (US)](/models/amazon-bedrock/us-meta-llama3-1-8b-instruct-v1-0)`us.meta.llama3-1-8b-instruct-v1:0`
+
+128,000
+
+$0.22
+
+$0.22
+
+$0
+
+$0
+
+[Llama 3.3 70B Instruct](/models/amazon-bedrock/meta-llama3-3-70b-instruct-v1-0)`meta.llama3-3-70b-instruct-v1:0`
+
+128,000
+
+$0.72
+
+$0.72
+
+$0
+
+$0
+
+[Llama 3.3 70B Instruct (US)](/models/amazon-bedrock/us-meta-llama3-3-70b-instruct-v1-0)`us.meta.llama3-3-70b-instruct-v1:0`
+
+128,000
+
+$0.72
+
+$0.72
+
+$0
+
+$0
+
+[Llama 4 Maverick 17B Instruct](/models/amazon-bedrock/meta-llama4-maverick-17b-instruct-v1-0)`meta.llama4-maverick-17b-instruct-v1:0`
+
+1,000,000
+
+$0.24
+
+$0.97
+
+$0
+
+$0
+
+[Llama 4 Maverick 17B Instruct (US)](/models/amazon-bedrock/us-meta-llama4-maverick-17b-instruct-v1-0)`us.meta.llama4-maverick-17b-instruct-v1:0`
+
+1,000,000
+
+$0.24
+
+$0.97
+
+$0
+
+$0
+
+[Llama 4 Scout 17B Instruct](/models/amazon-bedrock/meta-llama4-scout-17b-instruct-v1-0)`meta.llama4-scout-17b-instruct-v1:0`
+
+10,000,000
+
+$0.17
+
+$0.66
+
+$0
+
+$0
+
+[Llama 4 Scout 17B Instruct (US)](/models/amazon-bedrock/us-meta-llama4-scout-17b-instruct-v1-0)`us.meta.llama4-scout-17b-instruct-v1:0`
+
+10,000,000
+
+$0.17
+
+$0.66
+
+$0
+
+$0
+
+[Magistral Small 1.2](/models/amazon-bedrock/mistral-magistral-small-2509)`mistral.magistral-small-2509`
+
+128,000
+
+$0.5
+
+$1.5
+
+$0
+
+$0
+
+[MiniMax-M2](/models/amazon-bedrock/minimax-minimax-m2)`minimax.minimax-m2`
+
+204,608
+
+$0.3
+
+$1.2
+
+$0
+
+$0
+
+[MiniMax-M2.1](/models/amazon-bedrock/minimax-minimax-m2-1)`minimax.minimax-m2.1`
+
+196,608
+
+$0.3
+
+$1.2
+
+$0
+
+$0
+
+[MiniMax-M2.5](/models/amazon-bedrock/minimax-minimax-m2-5)`minimax.minimax-m2.5`
+
+196,608
+
+$0.3
+
+$1.2
+
+$0
+
+$0
+
+[Ministral 14B 3.0](/models/amazon-bedrock/mistral-ministral-3-14b-instruct)`mistral.ministral-3-14b-instruct`
+
+128,000
+
+$0.2
+
+$0.2
+
+$0
+
+$0
+
+[Ministral 3 3B](/models/amazon-bedrock/mistral-ministral-3-3b-instruct)`mistral.ministral-3-3b-instruct`
+
+256,000
+
+$0.1
+
+$0.1
+
+$0
+
+$0
+
+[Ministral 3 8B](/models/amazon-bedrock/mistral-ministral-3-8b-instruct)`mistral.ministral-3-8b-instruct`
+
+128,000
+
+$0.15
+
+$0.15
+
+$0
+
+$0
+
+[Mistral Large 3](/models/amazon-bedrock/mistral-mistral-large-3-675b-instruct)`mistral.mistral-large-3-675b-instruct`
+
+262,144
+
+$0.5
+
+$1.5
+
+$0
+
+$0
+
+[Nova 2 Lite](/models/amazon-bedrock/amazon-nova-2-lite-v1-0)`amazon.nova-2-lite-v1:0`
+
+1,000,000
+
+$0.33
+
+$2.75
+
+$0.0825
+
+$0.33
+
+[Nova 2 Lite (EU)](/models/amazon-bedrock/eu-amazon-nova-2-lite-v1-0)`eu.amazon.nova-2-lite-v1:0`
+
+1,000,000
+
+$0.374
+
+$3.157
+
+$0.0935
+
+$0.374
+
+[Nova 2 Lite (Global)](/models/amazon-bedrock/global-amazon-nova-2-lite-v1-0)`global.amazon.nova-2-lite-v1:0`
+
+1,000,000
+
+$0.3
+
+$2.5
+
+$0.075
+
+$0.3
+
+[Nova 2 Lite (JP)](/models/amazon-bedrock/jp-amazon-nova-2-lite-v1-0)`jp.amazon.nova-2-lite-v1:0`
+
+1,000,000
+
+$0.396
+
+$3.311
+
+$0.099
+
+$0.396
+
+[Nova 2 Lite (US)](/models/amazon-bedrock/us-amazon-nova-2-lite-v1-0)`us.amazon.nova-2-lite-v1:0`
+
+1,000,000
+
+$0.33
+
+$2.75
+
+$0.0825
+
+$0.33
+
+[Nova Lite](/models/amazon-bedrock/amazon-nova-lite-v1-0)`amazon.nova-lite-v1:0`
+
+300,000
+
+$0.06
+
+$0.24
+
+$0.015
+
+$0.06
+
+[Nova Lite (APAC)](/models/amazon-bedrock/apac-amazon-nova-lite-v1-0)`apac.amazon.nova-lite-v1:0`
+
+300,000
+
+$0.063
+
+$0.252
+
+$0.01575
+
+$0.063
+
+[Nova Lite (CA)](/models/amazon-bedrock/ca-amazon-nova-lite-v1-0)`ca.amazon.nova-lite-v1:0`
+
+300,000
+
+$0.064
+
+$0.256
+
+$0.016
+
+$0.064
+
+[Nova Lite (EU)](/models/amazon-bedrock/eu-amazon-nova-lite-v1-0)`eu.amazon.nova-lite-v1:0`
+
+300,000
+
+$0.069
+
+$0.276
+
+$0.01725
+
+$0.069
+
+[Nova Lite (US)](/models/amazon-bedrock/us-amazon-nova-lite-v1-0)`us.amazon.nova-lite-v1:0`
+
+300,000
+
+$0.06
+
+$0.24
+
+$0.015
+
+$0.06
+
+[Nova Micro](/models/amazon-bedrock/amazon-nova-micro-v1-0)`amazon.nova-micro-v1:0`
+
+128,000
+
+$0.035
+
+$0.14
+
+$0.00875
+
+$0.035
+
+[Nova Micro (APAC)](/models/amazon-bedrock/apac-amazon-nova-micro-v1-0)`apac.amazon.nova-micro-v1:0`
+
+128,000
+
+$0.037
+
+$0.148
+
+$0.00925
+
+$0.037
+
+[Nova Micro (EU)](/models/amazon-bedrock/eu-amazon-nova-micro-v1-0)`eu.amazon.nova-micro-v1:0`
+
+128,000
+
+$0.04
+
+$0.16
+
+$0.01
+
+$0.04
+
+[Nova Micro (US)](/models/amazon-bedrock/us-amazon-nova-micro-v1-0)`us.amazon.nova-micro-v1:0`
+
+128,000
+
+$0.035
+
+$0.14
+
+$0.00875
+
+$0.035
+
+[Nova Premier (US)](/models/amazon-bedrock/us-amazon-nova-premier-v1-0)`us.amazon.nova-premier-v1:0`
+
+1,000,000
+
+$2.5
+
+$12.5
+
+$0.625
+
+$2.5
+
+[Nova Pro](/models/amazon-bedrock/amazon-nova-pro-v1-0)`amazon.nova-pro-v1:0`
+
+300,000
+
+$0.8
+
+$3.2
+
+$0.2
+
+$0.8
+
+[Nova Pro (APAC)](/models/amazon-bedrock/apac-amazon-nova-pro-v1-0)`apac.amazon.nova-pro-v1:0`
+
+300,000
+
+$0.84
+
+$3.36
+
+$0.21
+
+$0.84
+
+[Nova Pro (EU)](/models/amazon-bedrock/eu-amazon-nova-pro-v1-0)`eu.amazon.nova-pro-v1:0`
+
+300,000
+
+$0.92
+
+$3.68
+
+$0.23
+
+$0.92
+
+[Nova Pro (US)](/models/amazon-bedrock/us-amazon-nova-pro-v1-0)`us.amazon.nova-pro-v1:0`
+
+300,000
+
+$0.8
+
+$3.2
+
+$0.2
+
+$0.8
+
+[NVIDIA Nemotron 3 Super 120B A12B](/models/amazon-bedrock/nvidia-nemotron-super-3-120b)`nvidia.nemotron-super-3-120b`
+
+262,144
+
+$0.15
+
+$0.65
+
+$0
+
+$0
+
+[NVIDIA Nemotron Nano 12B v2 VL BF16](/models/amazon-bedrock/nvidia-nemotron-nano-12b-v2)`nvidia.nemotron-nano-12b-v2`
+
+131,072
+
+$0.2
+
+$0.6
+
+$0
+
+$0
+
+[NVIDIA Nemotron Nano 3 30B](/models/amazon-bedrock/nvidia-nemotron-nano-3-30b)`nvidia.nemotron-nano-3-30b`
+
+262,144
+
+$0.06
+
+$0.24
+
+$0
+
+$0
+
+[NVIDIA Nemotron Nano 9B v2](/models/amazon-bedrock/nvidia-nemotron-nano-9b-v2)`nvidia.nemotron-nano-9b-v2`
+
+131,072
+
+$0.06
+
+$0.23
+
+$0
+
+$0
+
+[Palmyra X4](/models/amazon-bedrock/writer-palmyra-x4-v1-0)`writer.palmyra-x4-v1:0`
+
+122,880
+
+$2.5
+
+$10
+
+$0
+
+$0
+
+[Palmyra X4 (US)](/models/amazon-bedrock/us-writer-palmyra-x4-v1-0)`us.writer.palmyra-x4-v1:0`
+
+122,880
+
+$2.5
+
+$10
+
+$0
+
+$0
+
+[Palmyra X5](/models/amazon-bedrock/writer-palmyra-x5-v1-0)`writer.palmyra-x5-v1:0`
+
+1,040,000
+
+$0.6
+
+$6
+
+$0
+
+$0
+
+[Palmyra X5 (US)](/models/amazon-bedrock/us-writer-palmyra-x5-v1-0)`us.writer.palmyra-x5-v1:0`
+
+1,040,000
+
+$0.6
+
+$6
+
+$0
+
+$0
+
+[Pixtral Large (25.02)](/models/amazon-bedrock/mistral-pixtral-large-2502-v1-0)`mistral.pixtral-large-2502-v1:0`
+
+128,000
+
+$2
+
+$6
+
+$0
+
+$0
+
+[Pixtral Large (25.02) (EU)](/models/amazon-bedrock/eu-mistral-pixtral-large-2502-v1-0)`eu.mistral.pixtral-large-2502-v1:0`
+
+128,000
+
+$2
+
+$6
+
+$0
+
+$0
+
+[Pixtral Large (25.02) (US)](/models/amazon-bedrock/us-mistral-pixtral-large-2502-v1-0)`us.mistral.pixtral-large-2502-v1:0`
+
+128,000
+
+$2
+
+$6
+
+$0
+
+$0
+
+[Qwen3 235B-A22B Instruct 2507](/models/amazon-bedrock/qwen-qwen3-235b-a22b-2507-v1-0)`qwen.qwen3-235b-a22b-2507-v1:0`
+
+262,144
+
+$0.22
+
+$0.88
+
+$0
+
+$0
+
+[Qwen3 32B](/models/amazon-bedrock/qwen-qwen3-32b-v1-0)`qwen.qwen3-32b-v1:0`
+
+32,768
+
+$0.15
+
+$0.6
+
+$0
+
+$0
+
+[Qwen3 Coder Next](/models/amazon-bedrock/qwen-qwen3-coder-next)`qwen.qwen3-coder-next`
+
+262,144
+
+$0.5
+
+$1.2
+
+$0
+
+$0
+
+[Qwen3 VL 235B A22B Instruct](/models/amazon-bedrock/qwen-qwen3-vl-235b-a22b)`qwen.qwen3-vl-235b-a22b`
+
+262,144
+
+$0.53
+
+$2.66
+
+$0
+
+$0
+
+[Qwen3-Coder 30B-A3B Instruct](/models/amazon-bedrock/qwen-qwen3-coder-30b-a3b-v1-0)`qwen.qwen3-coder-30b-a3b-v1:0`
+
+262,144
+
+$0.15
+
+$0.6
+
+$0
+
+$0
+
+[Qwen3-Coder 480B-A35B Instruct](/models/amazon-bedrock/qwen-qwen3-coder-480b-a35b-v1-0)`qwen.qwen3-coder-480b-a35b-v1:0`
+
+131,072
+
+$0.45
+
+$1.8
+
+$0
+
+$0
+
+[Qwen3-Next 80B-A3B Instruct](/models/amazon-bedrock/qwen-qwen3-next-80b-a3b)`qwen.qwen3-next-80b-a3b`
+
+262,144
+
+$0.15
+
+$1.2
+
+$0
+
+$0
+
+[Voxtral Mini 3B 2507](/models/amazon-bedrock/mistral-voxtral-mini-3b-2507)`mistral.voxtral-mini-3b-2507`
+
+32,768
+
+$0.04
+
+$0.04
+
+$0
+
+$0
+
+[Voxtral Small 24B 2507](/models/amazon-bedrock/mistral-voxtral-small-24b-2507)`mistral.voxtral-small-24b-2507`
+
+32,768
+
+$0.1
+
+$0.3
+
+$0
+
+$0
+
+[`ant-ling`(3 models)](/models?provider=ant-ling)
+
+[Ling 2.6 1T](/models/ant-ling/ling-2-6-1t)`Ling-2.6-1T`
+
+262,144
+
+$0.06
+
+$0.25
+
+$0
+
+$0
+
+[Ling 2.6 Flash](/models/ant-ling/ling-2-6-flash)`Ling-2.6-flash`
+
+262,144
+
+$0.01
+
+$0.02
+
+$0
+
+$0
+
+[Ring 2.6 1T](/models/ant-ling/ring-2-6-1t)`Ring-2.6-1T`
+
+262,144
+
+$0.06
+
+$0.25
+
+$0
+
+$0
+
+[`anthropic`(18 models)](/models?provider=anthropic)
+
+[Claude Fable 5](/models/anthropic/claude-fable-5)`claude-fable-5`
+
+1,000,000
+
+$10
+
+$50
+
+$1
+
+$12.5
+
+[Claude Fable 5.1](/models/anthropic/claude-fable-5-1)`claude-fable-5-1`
+
+1,000,000
+
+$10
+
+$50
+
+$0.25
+
+$12.5
+
+[Claude Fable 5.2](/models/anthropic/claude-fable-5-2)`claude-fable-5-2`
+
+1,000,000
+
+$8
+
+$40
+
+$0.2
+
+$10
+
+[Claude Haiku 4.5](/models/anthropic/claude-haiku-4-5-20251001)`claude-haiku-4-5-20251001`
+
+200,000
+
+$1
+
+$5
+
+$0.1
+
+$1.25
+
+[Claude Haiku 4.5 (latest)](/models/anthropic/claude-haiku-4-5)`claude-haiku-4-5`
+
+200,000
+
+$1
+
+$5
+
+$0.1
+
+$1.25
+
+[C
+
+---
+Showing chars 0-30000 of 209608. Use get_search_content({ responseId: "mwnikl6culs55y", urlIndex: 3, offset: 30000, limit: 30000 }) for the next slice.
