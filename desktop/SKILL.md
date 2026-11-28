@@ -56,6 +56,8 @@ env | grep -E '^(HC_TERMINAL_(SOCKET|ID)|HERDR_ENV|HERDR_PANE_ID)='
 
 ## §1 Delegation sequence
 
+Steps 1–2 are planning only: probing and template selection may run, but nothing launches yet. Before step 3 (`hc run`, `herdr-app do tab.new`, or a template launch), present delegation's Orchestration preflight and wait for explicit approval. Show the exact invocation that approval covers: for a direct launch, the full `hc run` command including harness, model/effort flags, approval flag, `--cwd`, `--on <machine>` if remote, whether it is `--bg` or deliberately visible, name, and task text; for a template launch, the installed template's name plus its relevant `command:` line and seat customizations (provider/model, effort, posture). Changing any of those after approval means relaunch, i.e. re-approval. A request to delegate approves the work, not the seat plan.
+
 1. **Decide fleet, then seats**, using delegation §4.7 (fleet size → harness spread → model per seat → budget). That reasoning is edition-independent; read it there. Probe availability on this machine, never from memory.
 
 2. **Template first.** `hc templates` lists roles (`~/.config/herdr-core/templates/<name>.md`). If the directory is missing or empty, offer the guided setup in `induction/SKILL.md` ("Desktop: lean-seat template setup") or run `bin/install-templates.sh --dry-run` to preview this skill's shipped seat templates (`desktop/templates/`: lean read-only + heavy working tiers); install only with the user's yes. Use a fitting template when one exists.
