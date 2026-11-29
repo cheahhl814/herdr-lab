@@ -1,6 +1,6 @@
 # herdr-lab-parallel
 
-**Skill name**: `herdr-lab-parallel` · **Version**: 0.32.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-parallel` · **Version**: 0.36.0 · **Type**: agent skill (workflow-only)
 
 Fan-out mode for the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: one task split into N independent subtasks, executed by N seats at once behind a single barrier, then merged and verified. Between delegation (heterogeneous deep tasks) and brainstorm (critique rounds).
 

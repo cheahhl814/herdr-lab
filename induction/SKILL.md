@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-induction
 description: "Old herdr TUI CLI edition for harness induction (for the Herdr desktop app use herdr-lab-desktop) — plus, on the desktop edition, the guided setup of seat templates in ~/.config/herdr-core/templates/ — lean read-only and heavy working tiers (offered when that directory is missing or empty). Induction: captures --help and version (bin/herdr-induct.py), ingests official docs into docs-corpus/, fills a harness card (flags, quota surface, login check), proves the harness with one live interactive herdr seat. Use when the user wants to add, onboard, or induct a harness or coding agent, refresh the corpus, check whether a harness works through herdr, or set up desktop seat templates (lean or heavy tier). Writes to the repo working tree for review; never commits, installs a harness, or changes credentials or routing. References herdr-lab-delegation sections (§N) for the seat itself."
-version: 0.32.0
-updated: "2026-11-17"
+version: 0.36.0
+updated: "2026-11-29"
 triggers:
   - introduce / onboard / induct a new harness or coding agent to herdr-lab
   - add a new harness to the docs-corpus

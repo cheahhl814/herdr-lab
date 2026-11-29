@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.32.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.36.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.35.0** (updated 2026-11-19). The workflow is split into a router master + six independently symlinkable sub-skills: `herdr-lab-delegation` (§1-§5), `herdr-lab-parallel` (fan-out seats), `herdr-lab-brainstorm`, `herdr-lab-induction`, and the desktop pair `herdr-lab-desktop` and `herdr-lab-desktop-mods`. v0.35.0 removes the decision-model shadow sidecar (`bin/ollaya-shadow.py`) added in v0.33.0. v0.31.0 adds **lean read-only seat templates for the Herdr desktop** (`desktop/templates/`, installed into `~/.config/herdr-core/templates/` via `bin/install-templates.sh` or the induction-guided setup) and the **parallel subagents mode**. v0.32.0 adds a **heavy working tier** (T1/T2: stronger models, higher effort, intermediate approval posture) alongside the lean read-only tier, and the induction flow now customizes each installed seat with you (model, effort, posture). v0.30.0 mandates **approval flags on every delegated desktop launch** (bare seats stalled at permission prompts under `hc wait`). v0.29.0 adds the **Herdr desktop edition** (`hc` + `herdr-app`) beside the old CLI one. v0.25.0 added **fleet composition** (§4.7); v0.26.0 added the **local fleet probe** (`bin/herdr-capabilities.py`) so seat choices are made against the machine's real inventory, plus a README for each sub-skill; v0.28.0 adds **harness induction**, which captures a harness, writes its card, and proves it with one live seat. See [Changelog](#changelog).
+> Current version: **v0.36.0** (updated 2026-11-29). The workflow is split into a router master + six independently symlinkable sub-skills: `herdr-lab-delegation` (§1-§5), `herdr-lab-parallel` (fan-out seats), `herdr-lab-brainstorm`, `herdr-lab-induction`, and the desktop pair `herdr-lab-desktop` and `herdr-lab-desktop-mods`. v0.35.0 removes the decision-model shadow sidecar (`bin/ollaya-shadow.py`) added in v0.33.0. v0.31.0 adds **lean read-only seat templates for the Herdr desktop** (`desktop/templates/`, installed into `~/.config/herdr-core/templates/` via `bin/install-templates.sh` or the induction-guided setup) and the **parallel subagents mode**. v0.32.0 adds a **heavy working tier** (T1/T2: stronger models, higher effort, intermediate approval posture) alongside the lean read-only tier, and the induction flow now customizes each installed seat with you (model, effort, posture). v0.30.0 mandates **approval flags on every delegated desktop launch** (bare seats stalled at permission prompts under `hc wait`). v0.29.0 adds the **Herdr desktop edition** (`hc` + `herdr-app`) beside the old CLI one. v0.25.0 added **fleet composition** (§4.7); v0.26.0 added the **local fleet probe** (`bin/herdr-capabilities.py`) so seat choices are made against the machine's real inventory, plus a README for each sub-skill; v0.28.0 adds **harness induction**, which captures a harness, writes its card, and proves it with one live seat. See [Changelog](#changelog).
 
 ## Contents
 
@@ -226,6 +226,10 @@ git rev-parse --verify origin/main             # upstream HEAD
 - **No headless harness launches** — the primary harness never starts another harness in headless/non-interactive mode (`-p`, `--print`, `-ne`, `exec`, piped stdin). Every seat is an interactive `herdr_agent` in a managed pane, where lifecycle, verification (§2), and recovery (§3) apply. This is absolute across all tiers — no headless exception anywhere in the skill.
 
 ## Changelog
+
+### v0.36.0 (2026-11-29)
+
+**Pointer to the standalone `group-chat` mod.** Router table row, `desktop/SKILL.md` §5 and `brainstorm/SKILL.md` now point to `group-chat` (open multi-agent room with polls, replies, roles, attachments; repo `herdr-mods/group-chat`) as an optional desktop transport for *open* discussion and delegation hand-offs. Blinded brainstorm stays here. All sub-skill versions were realigned to the README's current version (they had lagged at 0.32.0).
 
 ### v0.35.0 (2026-11-19)
 
