@@ -1,6 +1,6 @@
 # herdr-lab-delegation
 
-**Skill name**: `herdr-lab-delegation` · **Version**: 0.37.1 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-delegation` · **Version**: 0.37.2 · **Type**: agent skill (workflow-only)
 
 The delegation core of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: delegate a task to another coding agent through [herdr](https://github.com/ogulcancelik/herdr) panes, run parallel batches, verify completion, recover stalls, and pick the fleet (how many harnesses, which harness, which model) before any of it starts.
 
@@ -29,7 +29,6 @@ Plain "ask another agent X" is a **one-shot delegation** (§1). A critique / exc
 | **§1** | Delegation sequence: topology → pane check → `herdr_agent start` → prompt + wait → read & verify. Tab-first topology for 2+ agents; concurrent-write isolation via worktrees. |
 | **§1.5** | Worktree merge-back after a multi-writer batch (gate on verification, merge one at a time). |
 | **§1.6** | Batch ledger — `bin/herdr-batch.py`, interruption-survivable state that outlives context compaction. |
-| **§4.7** | Fleet composition: seat count, harness spread, model per seat, budget, ask-user gate. |
 | **§2** | Verification & completion rules — a settled state is not a finished task. |
 | **§3** | Interrupt & error recovery — blocked agents, false settlements, lost agents. |
 | **§4** | Launch configuration: model discovery + quota pre-flight (per-harness list commands, quota probe recipe, `herdr-agent-quota` plugin). |

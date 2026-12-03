@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.37.1
+version: 0.37.2
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
@@ -223,7 +223,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 | Delegation — one task, T0/T1 | 1 | A second seat on the same task is ceremony unless the user asked for a cross-check. |
 | Delegation — N independent sub-tasks | N (one per sub-task) | Split by *work*, never by redundancy. Two seats on the same sub-task duplicate cost, not insight. |
 | Delegation — same task, independent check wanted | 2 (max) | Only when the user asked for a second opinion / cross-check, or the task is T2 and high-stakes. |
-| Delegation — batch with dependent steps | 1 per independent step | Serialize dependent steps; concurrent writers need worktree isolation (§1), not extra seats. |
+| Delegation — batch with dependent steps | 1 per step | Run a step only after the steps it depends on are verified; unrelated steps may run together. Concurrent writers need worktree isolation (§1), not extra seats. |
 | Brainstorm — divergent ideation | 4–5 | Breadth: distinct seats = distinct ideas. Cost grows linearly, coordination does not improve. |
 | Brainstorm — convergent design choice | 3–5 | 3+ is required for a plurality vote; 2 seats stop after R1 (brainstorm §3). |
 | Brainstorm — convergent factual check | 2–3 | Evidence-checked, no counting — more seats do not add evidence. |
@@ -238,6 +238,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 ### 4.7.3 Harness spread (which harness per seat)
 
 - **Implementation batches**: consistency wins — the same harness (and family) across seats. Shared conventions, comparable output, one quota plan, cheaper.
+- **Cross-check seats** (delegation, same task, independent check): use a different family where available; if none is, say so in the plan.
 - **Brainstorm / critique seats**: spread across **distinct harnesses AND distinct model families**. Same-model seats share blind spots; three seats on one model are three samples of one prior, not three opinions. Target: `min(seats, usable harnesses)` distinct harnesses, and never two seats on the same model family while a distinct family is available.
 - **The orchestrator counts as a seat.** You (the orchestrator) write your own R0 draft, so your model family is part of the fleet's prior. A 3-seat brainstorm where you are also Claude is one prior sampled three times. Include your own family in the diversity count — if every seat matches you, spread the seats or tell the user the brainstorm has a single prior.
 - **Availability is not guaranteed, and only a local probe can say**: run the §4.6 step-2 probe (`bin/herdr-capabilities.py`) or its manual steps a–d. The corpus kind table is another machine's snapshot (0.8.0 = 21 kinds; 0.9.0 = 23) — use the live `--kind` enum. If only one harness is usable, say so plainly and offer to shrink the fleet — a 3-seat single-model brainstorm is a weak brainstorm — rather than silently padding.
@@ -281,9 +282,9 @@ Never fire for an unambiguous single-seat T0/T1 pick, or when `~/.config/herdr/r
 Write one line per seat plus a header **before** the first layout call, and keep the ledger in step with it (the ledger row carries `tier`, `harness`, and — since v0.25.0 — `model`):
 
 ```text
-fleet: 3 seats | seat1 t0 bulk → pi / ollama:qwen3-coder:30b | seat2 t2 refactor → claude / opus | seat3 t1 review → codex / gpt-5
-spread: 3 harnesses, 3 model families, 1 local seat | budget: claude acct 1×, codex acct 1×, pi local
-reason: 2 independent sub-tasks + 1 cross-check; all seats distinct families
+fleet: 3 seats | seat1 t1 feature → claude / sonnet | seat2 t2 refactor → claude / opus | seat3 t3 cross-check of seat2 → codex / gpt-5
+spread: 2 harnesses, 2 model families | budget: claude acct 2×, codex acct 1×
+reason: 2 independent sub-tasks share one family (batch rule); the cross-check uses a different one
 ```
 
 Every harness and model name in the plan must come from the local probe (§4.6 step 2), not from the corpus or from a prior session. If the plan changes mid-flight, update the ledger — the ledger, not the context, is the source of truth (§1.6). A seat that was never planned is a seat you cannot verify; a planned seat that never started is a ledger row to mark `lost` (§3), not a silent omission.
