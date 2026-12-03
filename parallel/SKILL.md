@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents for the Herdr editions — fan one task out to N independent seats (2-5) running the same shape of work at once, behind one barrier, then merge and verify. For mechanical fan-out (renames, migrations, per-file review, batched search/analysis), not for critique rounds (that is herdr-lab-brainstorm) or heterogeneous deep tasks (that is herdr-lab-delegation). Picks per-seat tier and thinking effort, enforces the independence preconditions and the shared-quota math, uses the lean seat templates where seats are read-only. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Edition-aware (old herdr CLI and Herdr desktop).
-version: 0.37.4
+version: 0.38.0
 updated: "2026-12-03"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -37,10 +37,10 @@ Hard cap **5 seats** (delegation §4.7.2) — beyond that the user must explicit
 
 | Seat role | Tier (§4.6) | Model class | Effort / thinking |
 |:----------|:-------------|:------------|:------------------|
-| Mechanical bulk (renames, lint/format sweeps, boilerplate) | T0 | small / flash / local Ollama | off or low |
-| Standard subtask (feature slice, test per module, per-file review) | T1 | flash / workhorse (harness default) | low–medium |
-| Read-only verify/search/summarize | T3 | small / flash | low |
-| **Synthesis / merge (exactly 1, optional)** | T2 | strongest available | medium–high — the only seat worth real effort |
+| Mechanical bulk (renames, lint/format sweeps, boilerplate) | T0 | mini (local Ollama ok) | off or low |
+| Standard subtask (feature slice, test per module, per-file review) | T1 | medium (harness default); large if hard | low–medium |
+| Read-only verify/search/summarize | T3 | medium | low |
+| **Synthesis / merge (exactly 1, optional)** | T2 | frontier (else strongest available) | medium–high — the only seat worth real effort |
 
 Equivalent per-role guidance lives in delegation §4.7.4 (effort follows tier) and brainstorm (effort on the synthesis/verdict, not the jurors).
 
@@ -58,7 +58,7 @@ Per edition; on the desktop these are §1 of `desktop/SKILL.md` with extra disci
 1. **Approval first:** run delegation's Orchestration preflight (one approval per fleet; its re-ask rules apply) and wait for the user's go-ahead before any seat starts.
 2. **Then the fleet plan line** (delegation §4.7.7), one line per seat: role, tier, harness, model, subtask, acceptance check. No plan → no seats.
 3. Name seats `<batch-slug>-<n>-<harness>` (ledger join key).
-4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. A merge seat is not part of this launch (see "Barrier, verify, merge").
+4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. Exception: for costly or hard-to-verify batches, stage it (delegation §1 step 4): launch one trial seat, verify it, then launch the rest, since one bad shared brief is copied N times. A merge seat is not part of this launch (see "Barrier, verify, merge").
 5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5; desktop: desktop §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
 6. On the desktop, seats are hidden by default (desktop "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
 7. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
@@ -70,7 +70,7 @@ Per edition; on the desktop these are §1 of `desktop/SKILL.md` with extra disci
 1. One barrier for the whole batch: `hc wait --children all` (desktop) / per-seat waits (CLI). A 180 s timeout is a check-in, not a failure; wait again.
 2. Read every seat (`hc read <t>` / delegation §2). **`done` is not completion** — match the explicit completion signal and the per-subtask acceptance check from the fleet plan.
 3. Merge in the subtask order from the plan. Conflicts mean the independence test failed — stop and report; do not improvise a merge policy for the user. For worktree batches, delegation §1.5's gate, review and cleanup still apply, but this rule replaces its step that sends conflicts back to the owning agent.
-   - **Optional merge seat:** list it in the fleet plan from the start; it counts toward the cap of 5. Launch it only after the barrier and step 2, and give it the verified outputs.
+   - **Optional merge seat:** list it in the fleet plan from the start; it counts toward the cap of 5. Launch it only after the barrier and step 2, and give it the verified outputs. If the merged result needs review, use a goldfish review (delegation §2.5), not the merge seat.
 4. Only after merge: aggregate report — per-subtask verdict, evidence, skipped/failed seats, and anything you did not verify.
 
 ## Failure handling

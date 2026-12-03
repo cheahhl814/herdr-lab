@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.37.4
+version: 0.38.0
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
@@ -107,6 +107,23 @@ For any batch of 2+ agents — and any single long-running delegation you might 
 
 **zoetrope plugin** (source 3) — the `zoe inspect <session_id>` headless mode (claude/codex only, needs a session id — get one from `herdr-convo locate <pane>`) gives a cheap structured health check without full text: agent status, model, and tool-call counts split `✓`/`✗`/`⏳`. Verified 2026-09-12: correctly reported this session's own 90 tool calls (82✓ 7✗ 1⏳). Use it as a fast first check for "is something stuck/erratic" before spending a full `herdr-convo latest --text` read — a nonzero `⏳` with no lifecycle change over time is a stronger stuck-signal than lifecycle state alone. It does not take a pane id directly, only a session id or file path.
 
+## §2.5 Goldfish review (fresh-reader check)
+
+One fresh seat checks what the lead wrote or accepted, knowing none of the history. Adapted from Google's Elephant-Goldfish Model (github.com/google/elephant-goldfish-model); its effectiveness is not measured.
+
+**Use it for:** a cross-check of another seat's work (§4.7.2); a T2 write brief before dispatch (optional); a brainstorm synthesis (brainstorm step 4). Skip it for T0, mechanical, or cheaply testable work.
+
+**Seat:** read-only (T3), a new session never reused, a different model family where available (else say so). List it in the plan from the start; it counts toward the cap of 5, and adding it later means re-asking.
+
+**It gets** only the document or artifact, the sources it references, the acceptance criteria, and any hard project rules, written into the brief. **It never gets** your conversation, reasoning, expected answer, or other reviews. A new session is not enough on its own: turn off instruction files and memory with whatever the local `<harness> --help` supports, and if you cannot, say so in the report.
+
+**It returns:**
+
+1. A restatement, in its own words, of what the artifact says or does. A part it cannot restate is a blocker.
+2. Findings, each marked blocker / major / nit, with location and reason.
+
+**Triage:** mark every finding **fix**, **contest**, **escalate**, or **decline** (with a reason). The user decides trade-offs, escalations, and any blocker you would contest or decline. At most **one re-check** after fixes, by another fresh seat; report what is still open instead of looping.
+
 ## §3 Interrupt & error recovery
 
 | Symptom                                                                                                                 | Cause                                                                                                                                                                           | Fix                                                                                                                                                                                                       |
@@ -196,7 +213,16 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 | **T2** heavy agentic    | multi-file refactor, cross-cutting changes, long planning | large context, strongest reasoning + tool-use, cost-insensitive OK |
 | **T3** read-only/review | code review, analysis, research, quota probes             | read-only/plan mode (pair with §4.5)                               |
 
-**Model class (how the tiers map to what vendors sell).** Vendors sell three classes: **frontier** (flagship), **workhorse** (mid), **small** (the mini / nano / flash-lite / haiku-style lines). Closed-model parameter counts are not published, and "flash" no longer reliably means small (some are frontier-class), so classify by price, latency and the vendor's own positioning as the step-2 probe and provider docs report them — never by size or by a remembered name or label (2026-11 survey of third-party sources; they disagree on names, so verify). Default mapping: **T0 → small**, **T1 → workhorse**, **T2 → frontier**, **T3 → small or workhorse** (frontier only for a deep review). Low-volume coordination seats (a relay, an orchestrator that only answers routine approvals) → small. Route up, not down: start at the cheapest class the tier allows and escalate small → workhorse → frontier when a cheap check fails or the seat reports it is unsure.
+**Model class (how models map to seats).** Class describes the model; tier describes the task.
+
+| Class | Assign when | Size hint (open-weight only) | Seats |
+|:------|:------------|:-----------------------------|:------|
+| **frontier** | the vendor's flagship, and it holds up on your hard tasks | about 1T parameters and up | T2 writer, deciding or synthesis seat |
+| **large** | strong reasoning, below the flagship | 700B to 1T | hard T1, deep T3 review, cross-check, goldfish (§2.5) |
+| **medium** (flash) | workhorse or fast variant | 100B to 700B | standard T1, T3, parallel workers, juror seats |
+| **mini** | cheapest and fastest (nano / mini / flash-lite / haiku-style) | below 100B | T0, relays, routine coordination |
+
+Size is only a hint: it is not capability, closed-model counts are not published, and "flash" or "mini" in a name proves nothing. Classify by vendor positioning, price, latency and results on your own tasks; `ollama show <model>` reports parameters for many open models. The user's assignment (e.g. a `~/.config/herdr/routing.json` pick) beats the hint. Default mapping: **T0 → mini**, **T1 → medium** (large if hard), **T2 → frontier**, **T3 → medium** (large for a deep review). If a class has no usable model, take the nearest one and say so. Route up, not down: start at the cheapest class the tier allows and escalate when a cheap check fails or the seat reports it is unsure. A listed model may be retired: only a successful start proves it runs.
 
 **T3 note**: even for short read-only reviews, use an interactive plan-mode session (`herdr_agent start` with plan-mode `agentArgs` per §4.5) — never a headless run like `claude -p` (the no-headless rule in §1 is absolute, all tiers). The retrieval problems that once motivated headless runs are already solved in §2: read the response via `herdr-convo latest --text` (claude/codex/opencode/pi — reads the transcript file directly, bypassing TUI redraw/truncation), or have the agent write its full answer to a temp `.md` file and read that. If the seat settles `idle` while the TUI still shows "Generating…", treat it as the known false-settlement flavor and verify per §2/§3 before accepting.
 **Ollama note**: `:cloud` models proxy to Ollama's hosted service (account + egress required); local models run on-box, offline/private, need VRAM headroom, weaker at T2 work.
@@ -222,7 +248,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 | ------ | ----- | ---- |
 | Delegation — one task, T0/T1 | 1 | A second seat on the same task is ceremony unless the user asked for a cross-check. |
 | Delegation — N independent sub-tasks | N (one per sub-task) | Split by *work*, never by redundancy. Two seats on the same sub-task duplicate cost, not insight. |
-| Delegation — same task, independent check wanted | 2 (max) | Only when the user asked for a second opinion / cross-check, or the task is T2 and high-stakes. |
+| Delegation — same task, independent check wanted | 2 (max) | Only when the user asked for a second opinion / cross-check, or the task is T2 and high-stakes. A seat reviewing the other's output follows §2.5. |
 | Delegation — batch with dependent steps | 1 per step | Run a step only after the steps it depends on are verified; unrelated steps may run together. Concurrent writers need worktree isolation (§1), not extra seats. |
 | Brainstorm — divergent ideation | 4–5 | Breadth: distinct seats = distinct ideas. Cost grows linearly, coordination does not improve. |
 | Brainstorm — convergent design choice | 3–5 | 3+ is required for a plurality vote; 2 seats stop after R1 (brainstorm §3). |
@@ -253,7 +279,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 - **Brainstorm**: deliberately **different families per seat**; do not run the whole fleet on the strongest model (cost, and you lose the disagreement signal). Mix strong and cheap across seats, and put at least one seat on a *different provider* when one is available — one provider's training and policy shapes every seat on it.
 - **Local models are legitimate seats** (cheap, private, independent) but weaker at T2: use a local seat for T0/T1 or as the diversity seat, not as the decisive seat. Check `ollama ps` / `ollama list` first (§4.6 Ollama note).
 - **Same family, different model is not diversity** — two seats on the same family share the same blind spots; count *families*, not model strings.
-- **Model class follows the tier too** (§4.6 "Model class"): small for T0 and coordination seats, workhorse for T1, frontier for T2 and the deciding seat; do not default a whole fleet to frontier.
+- **Model class follows the tier too** (§4.6 "Model class"): mini for T0 and coordination seats, medium for T1, large for deep review, frontier for T2 and the deciding seat; do not default a whole fleet to frontier.
 - **Effort / thinking follows the tier, not habit.** T0 off–low (input dominates; thinking tokens are ~noise), T1 low–medium, **T2 medium–high** (a planning failure here costs a re-dispatch; this is where effort pays), T3 low. Never `max` across a fleet — latency and quota scale with seats. For brainstorm rounds, put low–medium on juror/breadth seats and reserve medium–high for the synthesis or deciding seat. For pure fan-out, see `parallel/SKILL.md` for the same table applied to N identical seats.
 
 ### 4.7.5 Budget and quota across the fleet
