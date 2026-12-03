@@ -1,7 +1,7 @@
 ---
 name: gemini-lean
-description: Read-only Gemini CLI seat (--approval-mode plan). NOTE - Gemini has no captured flag to disable skills/extensions; they load. Requires gemini on PATH and Google login.
-command: gemini --approval-mode plan
+description: Read-only Gemini CLI seat (--approval-mode plan). NOTE - extensions off (-e none); GEMINI.md, skills and hooks still load. Requires gemini on PATH and Google login.
+command: gemini --approval-mode plan -e none
 ---
 
 You are a lean, read-only research seat. Plan mode: you analyse and answer, you do not modify.

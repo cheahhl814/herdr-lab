@@ -1,7 +1,7 @@
 ---
 name: claude-lean
-description: Lean read-only Claude seat (safe-mode drops skills/MCP/hooks/CLAUDE.md; plan mode = read-only; low effort). For cheap search, review and summarising. Requires `claude` on PATH and an existing Claude login (subscription or API key).
-command: claude --safe-mode --permission-mode plan --effort low
+description: Lean read-only Claude seat (safe-mode drops skills/MCP/hooks/CLAUDE.md, auto memory off; plan mode = read-only; low effort). For cheap search, review and summarising. Requires `claude` on PATH and an existing Claude login (subscription or API key).
+command: env CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude --safe-mode --permission-mode plan --effort low
 ---
 
 You are a lean, read-only research seat. You cannot edit files or run mutating commands.

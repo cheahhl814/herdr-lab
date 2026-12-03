@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents for the Herdr editions — fan one task out to N independent seats (2-5) running the same shape of work at once, behind one barrier, then merge and verify. For mechanical fan-out (renames, migrations, per-file review, batched search/analysis), not for critique rounds (that is herdr-lab-brainstorm) or heterogeneous deep tasks (that is herdr-lab-delegation). Picks per-seat tier and thinking effort, enforces the independence preconditions and the shared-quota math, uses the lean seat templates where seats are read-only. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Edition-aware (old herdr CLI and Herdr desktop).
-version: 0.38.0
+version: 0.38.1
 updated: "2026-12-03"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -63,7 +63,7 @@ Per edition; on the desktop these are §1 of `desktop/SKILL.md` with extra disci
 6. On the desktop, seats are hidden by default (desktop "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
 7. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
-**Lean seats (desktop only; they launch through `hc`).** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats skip skill/extension/MCP injection, which is most of a seat's fixed cost, and cannot edit anything — the correct failure mode for a fan-out seat gone wrong.
+**Lean seats (desktop only; they launch through `hc`).** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `desktop/templates/README.md`.
 
 ## Barrier, verify, merge
 

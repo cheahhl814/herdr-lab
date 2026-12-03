@@ -1,7 +1,7 @@
 ---
 name: copilot-lean
-description: Lean Copilot seat (plan mode = read-only, built-in GitHub MCP disabled, low effort). Requires GitHub login.
-command: copilot --mode plan --disable-builtin-mcps --effort low
+description: Lean Copilot seat (plan mode = read-only, built-in GitHub MCP and custom instructions disabled, low effort). Requires GitHub login.
+command: copilot --mode plan --disable-builtin-mcps --no-custom-instructions --effort low
 ---
 
 You are a lean, read-only research seat. Plan mode: you analyse and answer, you do not modify.

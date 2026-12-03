@@ -1,7 +1,7 @@
 ---
 name: agy-lean
-description: Read-only Antigravity seat (plan mode, low effort, slash commands disabled in print mode). Requires `agy` installed and logged in.
-command: agy --mode plan --effort low --disable-slash-commands
+description: Read-only Antigravity seat (plan mode, low effort; no context reduction). Requires `agy` installed and logged in.
+command: agy --mode plan --effort low
 ---
 
 You are a lean, read-only research seat. Plan mode: you analyse and answer, you do not modify.

@@ -50,12 +50,14 @@ parsed as the task. A template that can act un-asked must carry its own approval
 | File | Seat | Approval | Notes / what to edit |
 |:-----|:-----|:---------|:---------------------|
 | `pi-lean.md` | Pi, Ollama `glm-5.3-flash:cloud` | yes (`--tools read,grep,find,ls`) | `--no-mcp` confirmed present (2026-11-17); edit `--provider/--model` for your own Ollama |
-| `claude-lean.md` | Claude Code | yes (`--permission-mode plan`) | `--safe-mode` drops skills/MCP/hooks/CLAUDE.md but **keeps** normal auth (unlike `--bare`, which forces API-key-only auth — deliberately not used). Plan mode: seat reports findings, cannot edit |
-| `codex-lean.md` | Codex | yes (`-s read-only`) | `--no-daemon` required so codex commands stay under `hc`. No verified lean/context flag exists in the capture — context is NOT reduced |
-| `gemini-lean.md` | Gemini CLI | yes (`--approval-mode plan`) | No captured flag disables skills/extensions; they still load. `--allowed-mcp-server-names` can whitelist MCP but not disable all |
-| `copilot-lean.md` | Copilot CLI | yes (`--mode plan`) | `--disable-builtin-mcps` kills the built-in GitHub MCP; desktop GitHub login required |
-| `opencode-lean.md` | OpenCode | **only if configured** | Env vars kill plugins/external skills/project config/Claude-Code compat. Permissions themselves are `opencode.json`-driven — ship a read-only agent or the seat may edit |
-| `agy-lean.md` | Antigravity | yes (`--mode plan`) | `--disable-slash-commands` covers print mode only |
+| `claude-lean.md` | Claude Code | yes (`--permission-mode plan`) | `--safe-mode` drops skills/MCP/hooks/CLAUDE.md but **keeps** normal auth (unlike `--bare`, which does not read OAuth logins); auto memory is also switched off by env var. Managed policy still applies |
+| `codex-lean.md` | Codex | yes (`-s read-only`) | memories, plugins, hooks and apps off (`--disable`). **Still loads** `AGENTS.md`, skills and configured MCP servers. Do not add `--no-daemon` |
+| `gemini-lean.md` | Gemini CLI | yes (`--approval-mode plan`) | `-e none` drops extensions. **Still loads** `GEMINI.md`, skills, hooks and MCP servers |
+| `copilot-lean.md` | Copilot CLI | yes (`--mode plan`) | built-in MCP and custom instructions off. **Still loads** skills, plugins, other MCP servers; desktop GitHub login required |
+| `opencode-lean.md` | OpenCode | **only if configured** | `--standalone` so the env vars reach a private server; project config and Claude-Code files off. **Still loads** global `AGENTS.md`, global MCP and plugins. Permissions are `opencode.json`-driven: ship a read-only agent or the seat may edit |
+| `agy-lean.md` | Antigravity | yes (`--mode plan`) | no verified context switch for interactive seats; everything loads |
+
+Only `pi-lean` and `claude-lean` drop project instructions by design; check the notes above before using any lean seat as a goldfish reviewer (delegation §2.5).
 
 All lean bodies forbid edits, subagents and scope creep, and demand a short
 findings-first final reply for `hc read`.
@@ -64,7 +66,7 @@ findings-first final reply for `hc read`.
 
 | File | Seat | Approval posture | Notes / what to edit |
 |:-----|:-----|:-----------------|:---------------------|
-| `pi-heavy.md` | Pi, Ollama `glm-5.3:cloud`, thinking high | act (pi has no approval prompts) | all built-in tools; skills still off; edit `--model` / `--thinking` freely |
+| `pi-heavy.md` | Pi, Ollama `glm-5.3:cloud`, thinking high | act (pi has no approval prompts) | all built-in tools; MCP and skills off, context files and extensions on; edit `--model` / `--thinking` freely |
 | `claude-heavy.md` | Claude Code, `opus`, effort high | intermediate (`acceptEdits`) | paths stay gated; flip to `--permission-mode bypassPermissions` only for fully unattended fleets (see below) |
 | `codex-heavy.md` | Codex, workspace-write | intermediate (`-a never`, fails closed) | `-s workspace-write` keeps writes inside the workspace; add `-m <model>` to pin a model |
 | `gemini-heavy.md` | Gemini CLI | intermediate (`--approval-mode auto_edit`) | no captured effort flag; pick a stronger `-m` model instead |
@@ -82,6 +84,8 @@ end with a changed-paths + verification report for `hc read`.
 Flags were checked against local `--help` captures (2026-09-02; pi 2026-09-02, opencode 2026-11-06;
 `--no-mcp` confirmed by user 2026-11-17) and `docs-corpus/herdr-desktop/hc-skill.md`. They go stale:
 if a seat misbehaves after a harness upgrade, diff against a fresh `--help` before blaming the model.
+
+Rechecked 2026-12-03 against local `--help` (and `codex features list`): codex 0.173.0, copilot 1.0.109, agy 1.5.23, opencode 2.4.4 (rejects `--pure`). The `OPENCODE_DISABLE_*` and Gemini effects rest on vendor docs.
 
 ## Known issues
 
