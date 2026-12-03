@@ -1,7 +1,7 @@
 ---
 name: codex-lean
-description: Read-only Codex seat (read-only sandbox, approvals never = fail closed, native hc support). For cheap search and review. Requires codex on PATH and auth. Memories, plugins, hooks and apps are disabled; AGENTS.md, skills and configured MCP servers still load.
-command: codex -s read-only -a never --disable memories --disable plugins --disable hooks --disable apps
+description: Read-only Codex seat (read-only sandbox, approvals never = fail closed, native hc support). For cheap search and review. Requires codex on PATH and auth. Memories, plugins, hooks and apps are disabled; AGENTS.md, skills and configured MCP servers still load, so it is not a goldfish seat.
+command: codex --no-daemon -s read-only -a never --disable memories --disable plugins --disable hooks --disable apps
 ---
 
 You are a lean, read-only research seat. Your sandbox is read-only; writes are rejected, not prompted.

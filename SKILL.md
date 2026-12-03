@@ -1,7 +1,7 @@
 ---
 name: herdr-lab
 description: 'Router for the herdr-lab workflow family. Use when the user mentions Herdr, delegates to another coding agent, runs parallel agents/batches, runs sudo or privileged commands in a managed pane, checks another agent''s quota, or brainstorms/debates with other agents. Routes by intent: delegation (herdr-lab-delegation), parallel (herdr-lab-parallel), brainstorm (herdr-lab-brainstorm), desktop (herdr-lab-desktop), desktop-mods (herdr-lab-desktop-mods). Sub-skills are independently symlinkable and share bin/ and docs-corpus at this root.'
-version: 0.38.1
+version: 0.38.2
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
@@ -37,4 +37,4 @@ This file routes; it does not perform. The workflow is split into five independe
 
 ## Versioning
 
-The master router and all five sub-skills share one version number (currently 0.38.1). Bump all six together whenever the family changes, and keep `README.md` in sync with the same release.
+The master router and all five sub-skills share one version number (currently 0.38.2). Bump all six together whenever the family changes, and keep `README.md` in sync with the same release.

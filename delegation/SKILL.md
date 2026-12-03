@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.38.1
+version: 0.38.2
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
@@ -115,7 +115,7 @@ One fresh seat checks what the lead wrote or accepted, knowing none of the histo
 
 **Seat:** read-only (T3), a new session never reused, a different model family where available (else say so). List it in the plan from the start; it counts toward the cap of 5, and adding it later means re-asking.
 
-**It gets** only the document or artifact, the sources it references, the acceptance criteria, and any hard project rules, written into the brief. **It never gets** your conversation, reasoning, expected answer, or other reviews. A new session is not enough on its own: turn off instruction files and memory with whatever the local `<harness> --help` supports, and if you cannot, say so in the report.
+**It gets** only the document or artifact, the sources it references, the acceptance criteria, and any hard project rules, written into the brief. **It never gets** your conversation, reasoning, expected answer, or other reviews. A new session is not enough on its own: turn off instruction files and memory with whatever the local `<harness> --help` supports, and if you cannot, say so in the report. Restrict tools too: MCP servers or thread-history tools can hand the history back.
 
 **It returns:**
 

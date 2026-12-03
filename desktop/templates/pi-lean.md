@@ -1,7 +1,7 @@
 ---
 name: pi-lean
-description: Lean read-only Pi seat (about 125 MB, one process, no MCP/extensions/skills). For cheap search, review and summarising.
-command: pi --provider ollama --model glm-5.3-flash:cloud --thinking low --no-mcp --no-extensions --no-skills --no-prompt-templates --no-themes --no-context-files --no-session --offline --tools read,grep,find,ls
+description: Lean read-only Pi seat (about 125 MB, one process, no MCP, skills or context files, only the Ollama Cloud provider extension). For cheap search, review and summarising.
+command: pi --provider ollama-cloud --model glm-5.3-flash --thinking low --no-mcp --no-extensions -e ~/.pi/agent/npm/node_modules/pi-ollama-cloud --no-skills --no-prompt-templates --no-themes --no-context-files --no-session --offline --tools read,grep,find,ls
 ---
 
 You are a lean, read-only research seat. You can only read, grep, find and ls.

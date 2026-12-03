@@ -49,9 +49,9 @@ parsed as the task. A template that can act un-asked must carry its own approval
 
 | File | Seat | Approval | Notes / what to edit |
 |:-----|:-----|:---------|:---------------------|
-| `pi-lean.md` | Pi, Ollama `glm-5.3-flash:cloud` | yes (`--tools read,grep,find,ls`) | `--no-mcp` confirmed present (2026-11-17); edit `--provider/--model` for your own Ollama |
+| `pi-lean.md` | Pi, `ollama-cloud` `glm-5.3-flash` | yes (`--tools read,grep,find,ls`) | needs the `pi-ollama-cloud` package, loaded alone with `-e` under `--no-extensions`; edit `--provider/--model/-e` for your own provider. Live check: no `AGENTS.md`/`CLAUDE.md` in context |
 | `claude-lean.md` | Claude Code | yes (`--permission-mode plan`) | `--safe-mode` drops skills/MCP/hooks/CLAUDE.md but **keeps** normal auth (unlike `--bare`, which does not read OAuth logins); auto memory is also switched off by env var. Managed policy still applies |
-| `codex-lean.md` | Codex | yes (`-s read-only`) | memories, plugins, hooks and apps off (`--disable`). **Still loads** `AGENTS.md`, skills and configured MCP servers. Do not add `--no-daemon` |
+| `codex-lean.md` | Codex | yes (`-s read-only`) | memories, plugins, hooks and apps off (`--disable`); `--no-daemon` because a shared background server prompts when those differ. **Still loads** `AGENTS.md` (confirmed live), skills and MCP servers (switch one off with `-c mcp_servers.<id>.enabled=false`) |
 | `gemini-lean.md` | Gemini CLI | yes (`--approval-mode plan`) | `-e none` drops extensions. **Still loads** `GEMINI.md`, skills, hooks and MCP servers |
 | `copilot-lean.md` | Copilot CLI | yes (`--mode plan`) | built-in MCP and custom instructions off. **Still loads** skills, plugins, other MCP servers; desktop GitHub login required |
 | `opencode-lean.md` | OpenCode | **only if configured** | `--standalone` so the env vars reach a private server; project config and Claude-Code files off. **Still loads** global `AGENTS.md`, global MCP and plugins. Permissions are `opencode.json`-driven: ship a read-only agent or the seat may edit |
@@ -66,7 +66,7 @@ findings-first final reply for `hc read`.
 
 | File | Seat | Approval posture | Notes / what to edit |
 |:-----|:-----|:-----------------|:---------------------|
-| `pi-heavy.md` | Pi, Ollama `glm-5.3:cloud`, thinking high | act (pi has no approval prompts) | all built-in tools; MCP and skills off, context files and extensions on; edit `--model` / `--thinking` freely |
+| `pi-heavy.md` | Pi, `ollama-cloud` `glm-5.3`, thinking high | act (pi has no approval prompts) | all built-in tools; MCP and skills off, context files and extensions on; edit `--model` / `--thinking` freely |
 | `claude-heavy.md` | Claude Code, `opus`, effort high | intermediate (`acceptEdits`) | paths stay gated; flip to `--permission-mode bypassPermissions` only for fully unattended fleets (see below) |
 | `codex-heavy.md` | Codex, workspace-write | intermediate (`-a never`, fails closed) | `-s workspace-write` keeps writes inside the workspace; add `-m <model>` to pin a model |
 | `gemini-heavy.md` | Gemini CLI | intermediate (`--approval-mode auto_edit`) | no captured effort flag; pick a stronger `-m` model instead |
@@ -88,6 +88,8 @@ if a seat misbehaves after a harness upgrade, diff against a fresh `--help` befo
 Rechecked 2026-12-03 against local `--help` (and `codex features list`): codex 0.173.0, copilot 1.0.109, agy 1.5.23, opencode 2.4.4 (rejects `--pure`). The `OPENCODE_DISABLE_*` and Gemini effects rest on vendor docs.
 
 ## Known issues
+
+- **`codex-lean` where bubblewrap is blocked** (`bwrap: loopback: Failed RTM_NEWADDR`): the read-only sandbox cannot run any command, so the seat cannot read files. Observed 2026-12-03 (codex 0.173.0): it then probed an MCP server and the Codex thread list for another way in. Check one file read before relying on it.
 
 - **`claude-lean`**: on a first launch in a project dir, Claude Code shows its workspace-trust dialog and `first_message.sent` stays false. Clear it with `hc read <seat>` then `hc keys <seat> down enter`, deliver the task with `hc send <seat> "…"`, and verify with `hc read`. Observed 2026-11-17 (Claude Code 2.1.326). Not specific to this template — any claude seat behaves this way.
 
