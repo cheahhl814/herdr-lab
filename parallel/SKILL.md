@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents for the Herdr editions — fan one task out to N independent seats (2-5) running the same shape of work at once, behind one barrier, then merge and verify. For mechanical fan-out (renames, migrations, per-file review, batched search/analysis), not for critique rounds (that is herdr-lab-brainstorm) or heterogeneous deep tasks (that is herdr-lab-delegation). Picks per-seat tier and thinking effort, enforces the independence preconditions and the shared-quota math, uses the lean seat templates where seats are read-only. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Edition-aware (old herdr CLI and Herdr desktop).
-version: 0.37.2
+version: 0.37.3
 updated: "2026-12-03"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -55,20 +55,22 @@ Notes:
 
 Per edition; on the desktop these are §1 of `desktop/SKILL.md` with extra discipline:
 
-1. **Fleet plan line first** (delegation §4.7.7), one line per seat: role, tier, harness, model, subtask, acceptance check. No plan → no seats.
-2. Name seats `<batch-slug>-<n>-<harness>` (ledger join key).
-3. **Launch all seats before waiting on any.** Barrier comes after launch, never interleaved.
-4. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5; desktop: desktop §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
-5. On the desktop, seats are visible by default (`hc label … herdr.space=…`) — keep them visible; the user is watching their machine, not a batch log.
-6. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
+1. **Approval first:** run delegation's Orchestration preflight (one approval per fleet; its re-ask rules apply) and wait for the user's go-ahead before any seat starts.
+2. **Then the fleet plan line** (delegation §4.7.7), one line per seat: role, tier, harness, model, subtask, acceptance check. No plan → no seats.
+3. Name seats `<batch-slug>-<n>-<harness>` (ledger join key).
+4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. A merge seat is not part of this launch (see "Barrier, verify, merge").
+5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5; desktop: desktop §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
+6. On the desktop, seats are visible by default (`hc label … herdr.space=…`) — keep them visible; the user is watching their machine, not a batch log.
+7. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
-**Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats skip skill/extension/MCP injection, which is most of a seat's fixed cost, and cannot edit anything — the correct failure mode for a fan-out seat gone wrong.
+**Lean seats (desktop only; they launch through `hc`).** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats skip skill/extension/MCP injection, which is most of a seat's fixed cost, and cannot edit anything — the correct failure mode for a fan-out seat gone wrong.
 
 ## Barrier, verify, merge
 
 1. One barrier for the whole batch: `hc wait --children all` (desktop) / per-seat waits (CLI). A 180 s timeout is a check-in, not a failure; wait again.
 2. Read every seat (`hc read <t>` / delegation §2). **`done` is not completion** — match the explicit completion signal and the per-subtask acceptance check from the fleet plan.
-3. Merge in the subtask order from the plan. Conflicts mean the independence test failed — stop and report; do not improvise a merge policy for the user.
+3. Merge in the subtask order from the plan. Conflicts mean the independence test failed — stop and report; do not improvise a merge policy for the user. For worktree batches, delegation §1.5's gate, review and cleanup still apply, but this rule replaces its step that sends conflicts back to the owning agent.
+   - **Optional merge seat:** list it in the fleet plan from the start; it counts toward the cap of 5. Launch it only after the barrier and step 2, and give it the verified outputs.
 4. Only after merge: aggregate report — per-subtask verdict, evidence, skipped/failed seats, and anything you did not verify.
 
 ## Failure handling
