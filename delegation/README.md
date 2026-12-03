@@ -1,12 +1,12 @@
 # herdr-lab-delegation
 
-**Skill name**: `herdr-lab-delegation` · **Version**: 0.36.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-delegation` · **Version**: 0.37.0 · **Type**: agent skill (workflow-only)
 
 The delegation core of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: delegate a task to another coding agent through [herdr](https://github.com/ogulcancelik/herdr) panes, run parallel batches, verify completion, recover stalls, and pick the fleet (how many harnesses, which harness, which model) before any of it starts.
 
 > This is a **sub-skill**. It has its own frontmatter, its own trigger set, and can be symlinked on its own — it does not need the `herdr-lab` router to be loaded. The router is a thin dispatcher; the workflow lives here.
 
-**Workflow-only** — `herdr_layout` / `herdr_pane` / `herdr_agent` tool schemas are the source of truth for parameters. This skill orders calls, defines checkpoints, and lists recovery paths; it never restates tool parameters and never invents a CLI flag that is not captured in `docs-corpus/`.
+**Workflow-only** — `herdr_layout` / `herdr_pane` / `herdr_agent` tool schemas are the source of truth for parameters. This skill orders calls, defines checkpoints, and lists recovery paths; it never restates tool parameters and never invents a CLI flag missing from `docs-corpus/` or the live `--help`.
 
 ## When it fires
 
@@ -40,7 +40,7 @@ Plain "ask another agent X" is a **one-shot delegation** (§1). A critique / exc
 
 ## The fleet probe — knowing what this machine has
 
-The docs-corpus says what a harness **supports**; it is a snapshot of the CLIs on the capture host, not an inventory of the machine you are running on. §4.6 step 2 answers availability locally:
+Documentation says what a harness **supports**; it is a snapshot of the CLIs on the capture host, not an inventory of the machine you are running on. §4.6 step 2 answers availability locally:
 
 ```bash
 python3 bin/herdr-capabilities.py              # fleet table
@@ -75,7 +75,7 @@ If your harness reads `~/.agents/skills/` instead, symlink there instead — sam
 ```text
 delegation/
 ├── SKILL.md             # this sub-skill — the whole workflow
-├── docs-corpus -> ../docs-corpus   # shared: herdr CLI + 7 harness captures
+├── docs-corpus -> ../docs-corpus   # shared: herdr captures and docs
 └── bin -> ../bin                   # shared: herdr-batch.py, herdr-capabilities.py
 ```
 

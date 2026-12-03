@@ -1,12 +1,12 @@
 # herdr-lab-brainstorm
 
-**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.36.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.37.0 · **Type**: agent skill (workflow-only)
 
 The brainstorming mode of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: bidirectional multi-agent critique rounds over [herdr](https://github.com/ogulcancelik/herdr) panes — not a one-shot opinion poll. Agents take independent positions, critique each other's arguments in an anonymized relay, and the group converges on a decision with the losing argument preserved.
 
 > This is a **sub-skill**. It has its own frontmatter, its own trigger set, and can be symlinked on its own — it does not need the `herdr-lab` router to be loaded. The router is a thin dispatcher; the workflow lives here.
 
-**Workflow-only** — `herdr_layout` / `herdr_pane` / `herdr_agent` tool schemas are the source of truth for parameters. This skill orders calls, defines the round protocol, and lists anti-patterns; it never restates tool parameters and never invents a CLI flag that is not captured in `docs-corpus/`.
+**Workflow-only** — `herdr_layout` / `herdr_pane` / `herdr_agent` tool schemas are the source of truth for parameters. This skill orders calls, defines the round protocol, and lists anti-patterns; it never restates tool parameters and never invents a CLI flag missing from `docs-corpus/` or the live `--help`.
 
 ## When it fires
 
@@ -51,7 +51,7 @@ The failure mode is agents converging on the first answer they see (arXiv 2502.1
 
 ## The fleet probe — knowing what this machine has
 
-Seat lineup needs harnesses and models that exist *here*. The docs-corpus says what a harness supports; it is a snapshot of another machine's CLIs. The probe answers availability locally:
+Seat lineup needs harnesses and models that exist *here*. Documentation says what a harness supports; it is a snapshot of another machine's CLIs. The probe answers availability locally:
 
 ```bash
 python3 bin/herdr-capabilities.py              # fleet table
@@ -78,7 +78,7 @@ If your harness reads `~/.agents/skills/` instead, symlink there instead — sam
 ```text
 brainstorm/
 ├── SKILL.md             # this sub-skill — the whole protocol
-├── docs-corpus -> ../docs-corpus   # shared: herdr CLI + 7 harness captures
+├── docs-corpus -> ../docs-corpus   # shared: herdr captures and docs
 └── bin -> ../bin                   # shared: herdr-batch.py, herdr-capabilities.py
 ```
 

@@ -26,9 +26,7 @@ bin/install-templates.sh --force      # overwrite existing files (use after pull
 The installer **never overwrites by default**. After install, check with `hc templates`,
 then edit the installed copies (not these) if you want a different provider/model.
 
-Or, from a desk session, just ask: "set up the herdr-core templates" — the
-`herdr-lab-induction` skill runs a guided setup (probe → questions → install) and is
-offered automatically by herdr-lab when `~/.config/herdr-core/templates/` is missing or empty.
+Or, from a desk session, just ask: "set up the herdr-core templates".
 
 ## Template format
 
@@ -81,10 +79,9 @@ end with a changed-paths + verification report for `hc read`.
 
 ## Verified against
 
-Flags checked against `docs-corpus/harnesses/help-*.md` (2026-09-02 captures; pi 2026-09-02,
-opencode 2026-11-06; `--no-mcp` confirmed by user 2026-11-17) and `docs-corpus/herdr-desktop/hc-skill.md`.
-Captures go stale — if a seat misbehaves after a harness upgrade, diff against a fresh
-`--help` before blaming the model (herdr-lab router rule 9).
+Flags were checked against local `--help` captures (2026-09-02; pi 2026-09-02, opencode 2026-11-06;
+`--no-mcp` confirmed by user 2026-11-17) and `docs-corpus/herdr-desktop/hc-skill.md`. They go stale:
+if a seat misbehaves after a harness upgrade, diff against a fresh `--help` before blaming the model.
 
 ## Known issues
 

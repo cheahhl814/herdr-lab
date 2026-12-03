@@ -1,13 +1,13 @@
 # Supported agents / harnesses in herdr (curated cross-reference)
 
 > CURATED from herdr's own docs (`online-docs-0.8.2/agents.md`, `agent-skill.md`) and the
-> verbatim `herdr agent start --help` kind enum (`../harnesses/herdr-supported-kinds.txt`).
+> verbatim `herdr agent start --help` kind enum (`help-agent-start.md`).
 > Docs snapshot 0.8.2 vs installed CLI 0.8.0 — re-capture the kind enum if a kind is rejected.
 
 ## Re-verification 2026-10-28 (herdr 0.9.0) — the enum moved
 
-The kind enum was re-captured on a 0.9.0 binary (`help-agent-start.md`, `../harnesses/herdr-supported-kinds.txt`,
-both regenerated 2026-10-28). The 0.8.0 enum had 21 kinds; **0.9.0 has 23** — `qwen` is now a
+The kind enum was re-captured on a 0.9.0 binary (`help-agent-start.md`,
+regenerated 2026-10-28). The 0.8.0 enum had 21 kinds; **0.9.0 has 23** — `qwen` is now a
 real `--kind` (it was docs-only in 0.8.0) and `muse` is new. `muse` has no entry in the 0.8.2
 docs snapshot: treat it as undocumented — verify it behaves like a normal harness before
 putting it in a fleet.
@@ -83,4 +83,4 @@ the live truth. Never copy kinds from here — read the live `--kind` enum
 
 - `online-docs-0.8.2/agents.md` §Supported agents, §Status authority
 - `agent-skill.md` (same table, agent-skill view)
-- `../harnesses/herdr-supported-kinds.txt` (verbatim `herdr agent start --help`, 0.8.0)
+- `help-agent-start.md` (verbatim `herdr agent start --help`)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """herdr-capabilities.py — machine-local fleet probe for herdr-lab §4.6 / §4.7.
 
-The skill's docs-corpus says what a harness *supports*. It cannot say what
+Documentation says what a harness *supports*. It cannot say what
 *this* machine has installed, authenticated, and model-equipped. This probe
 answers that question locally, so the seat-count and model decisions in §4.7
 are made against reality instead of against another box's documentation.

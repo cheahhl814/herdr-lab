@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-delegation
-description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline docs-corpus (verbatim --help captures + online docs for herdr + 7 harnesses; never invent a flag not present there). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.36.0
-updated: "2026-11-29"
+description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
+version: 0.37.0
+updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
   - delegate a task to another coding agent
@@ -22,7 +22,7 @@ disable-model-invocation: true
 
 Herdr tools are opt-in: only use them when the user explicitly invokes this workflow (see triggers above). Tool descriptions define WHAT each action does and its parameters — this file only orders calls, defines checkpoints, and lists recovery paths.
 
-**docs-corpus**: `docs-corpus/` (sibling of this file) holds verbatim `--help` captures for the `herdr` CLI plus 7 coding-agent harnesses, their **online documentation** ingested via docs-ingest (permission semantics, config files, quotas, sandbox policies — under `docs-corpus/harnesses/<harness>-online-docs/` and `docs-corpus/herdr/online-docs-0.8.2/`), and a curated permission-flag table, plus `docs-corpus/herdr/supported-agents.md` — the full 21-kind cross-reference of agents herdr supports, with per-agent detection limits — and `docs-corpus/providers/` (Ollama online docs + `providers-matrix.md`, the curated harness×provider wiring and task-tier facts behind §4.6). For an unknown flag or an unexplained error, read in this order: `docs-corpus/harnesses/permission-modes.md` → `docs-corpus/harnesses/help-<harness>.md` → `docs-corpus/harnesses/<harness>-online-docs/` (deeper semantics; may differ from the installed version) → `docs-corpus/herdr/` → `docs-corpus/providers/`. Never invent a flag not present in the corpus.
+**docs-corpus**: `docs-corpus/` (sibling of this file) holds verbatim `--help` captures and online docs for the `herdr` CLI, including `docs-corpus/herdr/supported-agents.md` (the cross-reference of agents herdr supports, with per-agent detection limits). It holds nothing per harness: for harness flags run the local `<harness> --help`. Never invent a flag.
 
 ### Orchestration preflight (required before any secondary harness)
 
@@ -35,7 +35,7 @@ Before any `herdr_layout` or `herdr_agent start`, present a compact launch plan 
 - **Verification and merge order** — how results are checked, integrated, and cleaned up.
 - **Budget/quota and unknowns** — expected seats, shared-account impact, any `:cloud`/local limits, and anything that would change the plan.
 
-Keep it short enough to scan. A single read-only seat may use a one-line plan (harness/model, read-only, placement); use the full list for 2+ seats, write seats, or any non-default posture. If the user asks for changes, revise and ask again; do not launch until they approve. Re-ask before any material change: seat added/removed/swapped, harness/model change, escalation to yolo/unattended, cwd change, exceeding the 5-seat cap, or re-dispatching a lost seat. After approval, write the §4.7.7 fleet-plan line (the compact form of this plan) and the §1.6 ledger rows before the first layout call. This is an orchestration checkpoint, not a mandate to create `PLAN.md`; create one only when the delegated work is itself a repo implementation task and the user wants a plan file. If the host has a plan-approval step (e.g. plan mode), present the plan there; otherwise ask directly. Do not invoke an external prompt-optimization skill as a gate; it may be used after approval only to tighten an individual seat prompt. This gate applies to parallel and brainstorm launches too (one approval per fleet/round set, not per seat). The induction live test is covered by the user's induction request; the privileged/sudo pane is not a harness seat and follows §5.
+Keep it short enough to scan. A single read-only seat may use a one-line plan (harness/model, read-only, placement); use the full list for 2+ seats, write seats, or any non-default posture. If the user asks for changes, revise and ask again; do not launch until they approve. Re-ask before any material change: seat added/removed/swapped, harness/model change, escalation to yolo/unattended, cwd change, exceeding the 5-seat cap, or re-dispatching a lost seat. After approval, write the §4.7.7 fleet-plan line (the compact form of this plan) and the §1.6 ledger rows before the first layout call. This is an orchestration checkpoint, not a mandate to create `PLAN.md`; create one only when the delegated work is itself a repo implementation task and the user wants a plan file. If the host has a plan-approval step (e.g. plan mode), present the plan there; otherwise ask directly. Do not invoke an external prompt-optimization skill as a gate; it may be used after approval only to tighten an individual seat prompt. This gate applies to parallel and brainstorm launches too (one approval per fleet/round set, not per seat). The privileged/sudo pane is not a harness seat and follows §5.
 
 ## §1 Delegation sequence (core)
 
@@ -126,18 +126,18 @@ Discover model names and quota state at call time — never hardcode a model nam
 
 | Harness  | List models                   | Model flag (via `herdr_agent start` `agentArgs`)                                | Quota/usage surface                                                                          |
 | -------- | ----------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| pi       | `pi --list-models [search]`   | `--provider`, `--model`, `--models` — see `docs-corpus/harnesses/help-pi.md`    | `pi auth <cmd>` (provider readiness); Ollama models are compute-metered, not quota-capped    |
-| opencode | `opencode models`             | `-m <name>` or model config                                                     | in-TUI percentage indicator only                                                             |
-| claude   | no CLI list — in-TUI `/model` | `--model`, `--fallback-model` — see `docs-corpus/harnesses/help-claude.md`      | **herdr-agent-quota** JSON, if installed (below); else in-TUI `/usage` or `/status`          |
-| codex    | no CLI list — in-TUI `/model` | `-m`/`--model`, or `-c model="..."` — see `docs-corpus/harnesses/help-codex.md` | herdr-agent-quota only covers ChatGPT-subscription auth, not API-key auth — in-TUI `/status` |
+| pi       | `pi --list-models [search]`   | `--provider`, `--model`, `--models` | `pi auth <cmd>` (provider readiness); Ollama models are compute-metered, not quota-capped    |
+| opencode | `opencode models`             | model config; check `opencode --help` for a flag                                                     | in-TUI percentage indicator only                                                             |
+| claude   | no CLI list — in-TUI `/model` | `--model`, `--fallback-model` | **herdr-agent-quota** JSON, if installed (below); else in-TUI `/usage` or `/status`          |
+| codex    | no CLI list — in-TUI `/model` | `-m`/`--model`, or `-c model="..."` | herdr-agent-quota only covers ChatGPT-subscription auth, not API-key auth — in-TUI `/status` |
 | copilot  | no CLI list                   | `--model <model>` (default `auto`)                                              | **hard cap** on free tier — no plugin coverage (see below) — re-verify via the probe recipe  |
 | agy      | no CLI list surfaced          | none surfaced                                                                   | **herdr-agent-quota** JSON, if installed (below); else undocumented cap, expect HTTP 429     |
 
-Re-verify: exact commands, flag syntax, and any numeric caps drift between CLI versions — cross-check `docs-corpus/harnesses/help-<harness>.md` (or re-capture it) before relying on them; do not carry numbers forward from a prior session.
+Re-verify: exact commands, flag syntax, and any numeric caps drift between CLI versions — cross-check the local `<harness> --help` before relying on them; do not carry numbers forward from a prior session.
 
-**The corpus describes other machines.** It is a snapshot of the herdr and harness CLIs as they were on the capture host, not an inventory of the machine you are running on. For *availability* (which harnesses and models exist here) use the local probe — `bin/herdr-capabilities.py` (§4.6 step 2). For *flag syntax* (how to call them) the corpus is the right reference, re-verified against the live `--help`.
+**This table describes other machines.** For *availability* (which harnesses and models exist here) use the local probe — `bin/herdr-capabilities.py` (§4.6 step 2). For *flag syntax* the local `<harness> --help` wins over this table.
 
-**Harness cards.** `docs-corpus/harnesses/<kind>-card.md`, where present, holds that harness's flags, quota surface, login check, and last live-test verdict, and takes precedence over the tables here if it is newer. A harness with no card and no row in these tables has no verified flags: run the induction sub-skill (`herdr-lab-induction`) before delegating to it. A card whose live test is not `pass` is not ready for unattended work.
+**Unlisted harness.** A harness with no row in these tables has no verified flags: read its `--help` and tell the user before delegating to it.
 
 **Quota probe recipe** (no CLI surface, all harnesses): `herdr_agent start` → `herdr_agent send_keys` the usage slash command (e.g. `/usage`, `/status`) → `herdr_agent read` (`recent-unwrapped`) to record tier/quota — advisory only, format varies by CLI version. Probe before delegating to a hard-cap harness (copilot, agy) or before a parallel batch that could exhaust a shared limit.
 
@@ -154,7 +154,7 @@ Enabling this for `claude`/`agy` writes `~/.claude/settings.json` / `~/.gemini/a
 
 ## §4.5 Permission / auto-approval modes at launch
 
-Most harnesses block shell commands by default. Pass the flag via `herdr_agent start` `agentArgs`. Flags below are sourced from `docs-corpus/harnesses/permission-modes.md`, verified against the verbatim `help-<harness>.md` captures — do not use a flag not present there. Codex has **no** `--full-auto` flag in this version — do not cite it.
+Most harnesses block shell commands by default. Pass the flag via `herdr_agent start` `agentArgs`. Confirm a flag in the local `<harness> --help` before using it; `--help` wins over this table. Codex has **no** `--full-auto` flag in this version — do not cite it.
 
 | Harness  | Intermediate (recommended default: edits auto, exec gated) | Full auto-approval (yolo)                                                 | Read-only / plan                                                                |
 | -------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -176,7 +176,7 @@ Decision procedure — cache discovery in-session per harness/provider after fir
 0. **Routing profile**: read optional `~/.config/herdr/routing.json` (user-owned; skill reads, never writes; schema: per-tier `{harness, provider, model_pattern}` + optional `avoid` list). A profile entry is a claim, not availability: the step-2e probe checks it (`routing` section). After step 1, a tier marked `ok` or `unverified` skips to step 5 (`unverified` = model not listable from the CLI, confirm in-TUI). A tier marked `no-harness` or `no-model` counts as no entry: say so and continue from step 2. If the profile is marked `stale`, still honour it, but tell the user once that its picks need review.
 
 1. Classify the task into a tier (table below).
-2. **Discover this machine's fleet — never another machine's inventory.** The docs-corpus says what a harness *supports*; only a local probe says what *this box* has. The corpus capture is a snapshot of another machine's herdr (0.8.0 = 21 kinds; the 0.9.0 enum = 23), so treat every corpus kind list as stale-by-default and re-read the live CLI:
+2. **Discover this machine's fleet — never another machine's inventory.** Documentation says what a harness *supports*; only a local probe says what *this box* has. The corpus capture is a snapshot of another machine's herdr (0.8.0 = 21 kinds; the 0.9.0 enum = 23), so treat every corpus kind list as stale-by-default and re-read the live CLI:
    - **a. What herdr can start here** — `herdr agent start --help` → the live `--kind` enum. Never hardcode it; never copy it from the corpus.
    - **b. What is installed here** — `command -v <canonical executable>` per kind (`qodercli`→`qoder`, `agy`→`agy`/`antigravity-cli`, `kimi`→`kimi`/`kimi-code`, `droid`→`droid`/`factory`).
    - **c. What is reliable here** — `herdr integration status` → per-agent hook state: `current (vN)` = lifecycle authority (state + session), `outdated (vN < vM)` = works but stale, `not installed` = screen-manifest detection only, which is the §4.7.3 flake risk. It also prints the per-agent hook path, which doubles as an install/auth marker.
@@ -261,7 +261,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 - Probes are harness-local. Never claim remaining headroom from a different harness's probe — and never sum a probe across harnesses.
 - If the probed headroom is thinner than the fleet for a hard-cap harness (`copilot`, `agy`): shrink the fleet, spread the seats onto another account/provider, or ask the user. Do not launch N seats into a wall and discover it as five simultaneous 429s.
 - Ollama local seats are VRAM-bound: N seats on one local model may serialize or OOM — treat local seats as serial unless the box has the headroom.
-- Ollama `:cloud` seats are plan-capped on concurrent requests to the hosted account: Pro and pay-as-you-go allow 3, Max/Team 8, and a free tier is reported as ~1. A `:cloud` fleet beyond the account's slot count serializes or rejects — cap `:cloud` seats at the plan limit and confirm the account's plan before sizing the fleet (caps per `docs-corpus/providers/ollama-online-docs/` and the account's own docs; third-party figures for free-tier slots conflict).
+- Ollama `:cloud` seats are plan-capped on concurrent requests to the hosted account: Pro and pay-as-you-go allow 3, Max/Team 8, and a free tier is reported as ~1. A `:cloud` fleet beyond the account's slot count serializes or rejects — cap `:cloud` seats at the plan limit and confirm the account's plan before sizing the fleet (caps per docs.ollama.com and the account's own docs; third-party figures for free-tier slots conflict).
 - Costs: a T2 fleet is cost-insensitive by tier, but a *brainstorm* fleet spends the same budget while producing only a decision — keep brainstorm seats at T1/T3 unless the question is genuinely T2.
 
 ### 4.7.6 Ask-user gate (extended)

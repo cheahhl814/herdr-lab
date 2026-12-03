@@ -1,6 +1,6 @@
 ---
 name: codex-lean
-description: Read-only Codex seat (read-only sandbox, approvals never = fail closed, native hc support). For cheap search and review. Requires codex on PATH and auth. Note, no verified lean or context flag exists in the corpus for codex; context reduction is not applied.
+description: Read-only Codex seat (read-only sandbox, approvals never = fail closed, native hc support). For cheap search and review. Requires codex on PATH and auth. Note, no verified lean or context flag is known for codex; context reduction is not applied.
 command: codex -s read-only -a never
 ---
 

@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-desktop
 description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
-version: 0.36.0
-updated: "2026-11-29"
+version: 0.37.0
+updated: "2026-12-03"
 triggers:
   - user mentions Herdr desktop, herdr-app, herdr-core or hc
   - delegate to another coding agent while HC_TERMINAL_ID is set
@@ -60,7 +60,7 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
 
 1. **Decide fleet, then seats**, using delegation §4.7 (fleet size → harness spread → model per seat → budget). That reasoning is edition-independent; read it there. Probe availability on this machine, never from memory.
 
-2. **Template first.** `hc templates` lists roles (`~/.config/herdr-core/templates/<name>.md`). If the directory is missing or empty, offer the guided setup in `induction/SKILL.md` ("Desktop: lean-seat template setup") or run `bin/install-templates.sh --dry-run` to preview this skill's shipped seat templates (`desktop/templates/`: lean read-only + heavy working tiers); install only with the user's yes. Use a fitting template when one exists.
+2. **Template first.** `hc templates` lists roles (`~/.config/herdr-core/templates/<name>.md`). If the directory is missing or empty, offer to install this skill's shipped seat templates (`desktop/templates/`: lean read-only + heavy working tiers). Preview with `bin/install-templates.sh --dry-run`; install only with the user's yes, never `--force` without per-file confirmation, and adjust provider/model/effort/posture in the installed copies, not the repo's. Use a fitting template when one exists.
 
 3. **Launch interactive and in the background**, one named seat per task, exact scope in the first message:
    
@@ -73,7 +73,7 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
    - The first task goes **in `run`**. A `send` to a booting agent can be dropped. For a plain launch: `hc run --bg --name x <agent>`, then `hc wait x`, then `hc send x "<task>"`.
    - For **template** launches, check `first_message.sent` in the reply (a plain `hc run --bg <agent> "<task>"` has no `first_message`: the text is the agent's own start argument, and the seat's `hc get` shows `status` instead). If false, the task was **not** delivered: `hc get <t>`, `hc read <t>`, clear any dialog, then send. Do not blindly resend.
    - Never `-p` / `--print` / `exec` / piped modes (same absolute ban as delegation §1). Codex runs natively in hc; do not use `--no-daemon` as it is rejected by codex 0.154.0. Codex approval flags come with it: `-s workspace-write -a never` (intermediate) or `--dangerously-bypass-approvals-and-sandbox` (yolo).
-   - **Never launch a delegated harness bare — always pass an approval flag** (standing decision 2026-11-12: bare seats stalled at permission prompts while the primary sat in `hc wait`, wasting whole 180 s wait-timeouts). Pick from delegation §4.5 (`docs-corpus/harnesses/permission-modes.md`, verified against the `help-<harness>.md` captures — do not invent a flag). Intermediate default: `claude --permission-mode acceptEdits`, `gemini --approval-mode auto_edit`, `codex -s workspace-write -a never`, `copilot --allow-all-tools`, `agy --dangerously-skip-permissions`, `pi`/`opencode` nothing.
+   - **Never launch a delegated harness bare — always pass an approval flag** (standing decision 2026-11-12: bare seats stalled at permission prompts while the primary sat in `hc wait`, wasting whole 180 s wait-timeouts). Pick from delegation §4.5 and confirm in the local `<harness> --help` — do not invent a flag. Intermediate default: `claude --permission-mode acceptEdits`, `gemini --approval-mode auto_edit`, `codex -s workspace-write -a never`, `copilot --allow-all-tools`, `agy --dangerously-skip-permissions`, `pi`/`opencode` nothing.
    - **Go full yolo when the seat will be waited on and nobody services its prompts** — `hc wait` (especially `--children all` in step 4) makes every blocked seat cost a 180 s check-in, indefinitely, and §3 recovery presumes a person to ask. Yolo flags: `claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`/`--approval-mode yolo`, `copilot --yolo`/`--allow-all`, `agy --dangerously-skip-permissions`. Limits (mirror delegation §4.5): never yolo anything touching secrets, credentials or privileged entry (§3); keep to repos/dirs the task owns; say in one chat line which flag each seat got. Flags cannot change mid-session — the fix is `hc kill; hc rm` + relaunch with the flag. A watched interactive seat the person is steering may keep the intermediate default.
    - For **template** launches, the approval flag belongs in the template's `command` frontmatter (it also holds the model), not on the `hc run` line — flags after a template name are the task.
    - **After launching, adopt the seat into a visible tab** (`hc label <t> herdr.space=<id>`) — default ON, see "Making a seat visible".
@@ -135,11 +135,10 @@ Same rules as delegation §5: never send, pipe, or paste a secret; never run it 
 
 `bin/herdr-batch.py` works unchanged. Map fields: `pane_id` ← terminal address (`t7`, or `machine/t7`), `tab_id` ← the herdr-app tab id if shown (else empty), `session_id`/`convo_cursor` unused (no herdr-convo on desktop), `state` ← `pending|working|blocked|done|idle|lost|merged`. Resume after compaction: `hc ls`, match rows by name.
 
-## §5 Brainstorm and induction on desktop
+## §5 Brainstorm on desktop
 
 - **Brainstorm** (`brainstorm/SKILL.md`): the round protocol is edition-independent. Replace its transport with §1 above (seats via `hc run --bg`, barrier via `hc wait --children all`). Read `brainstorm/` and this file together.
 - **Open group chat** (optional): if `command -v groupchat` succeeds, the standalone `group-chat` skill/mod gives a persistent, user-visible room where all seats see each other (discussion, delegation hand-offs, polls, plan→review→execute pipelines). It is a different mode from brainstorm: the herdr-lab protocol (R0/R1/R2, anonymized relay, anti-sycophancy) requires blinded seats, so never run a brainstorm through an open room. Use group-chat for open discussion, brainstorm for critique.
-- **Induction** (`induction/SKILL.md`): captures use `herdr agent ...`; on desktop take `hc --help` / `hc templates` and note the harness in `hc ls`. The live-test seat is one `hc run --bg` with a scratch `--cwd`.
 
 ## Safety
 
