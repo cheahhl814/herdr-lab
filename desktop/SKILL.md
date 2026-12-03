@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-desktop
 description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
-version: 0.37.3
+version: 0.37.4
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr desktop, herdr-app, herdr-core or hc
@@ -41,7 +41,7 @@ env | grep -E '^(HC_TERMINAL_(SOCKET|ID)|HERDR_ENV|HERDR_PANE_ID)='
 
 | Intent         | Old CLI / pi-herdr                                             | Desktop                                                                                                                                                                                                                                                                                     |
 | -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New seat       | `herdr_layout pane_split` / `tab_create` + `herdr_agent start` | `hc run --bg --name <slug> [--cwd D] <harness> <approval-flag> "<task>"`, then **make it visible by default** with `hc label <t> herdr.space=<space-id>` (see "Making a seat visible"); or launch straight into a tab with `herdr-app do tab.new --name <slug> --argv '["claude"]' --task "<task>"` |
+| New seat       | `herdr_layout pane_split` / `tab_create` + `herdr_agent start` | `hc run --bg --name <slug> [--cwd D] <harness> <approval-flag> "<task>"`; the seat stays **hidden by default** (other placements: "Seat placement") |
 | Send prompt    | `herdr_agent prompt`                                           | first task inside `run`; later `hc send <t> "text"`                                                                                                                                                                                                                                         |
 | Wait           | `herdr_agent wait`                                             | `hc wait <t>`, `hc wait <t> --output X`, `hc wait --children all\|any` — never sleep or poll                                                                                                                                                                                                |
 | Read result    | `herdr_agent read` / herdr-convo                               | `hc read <t> --lines N`; ask for long answers in a file + `hc send $HC_TERMINAL_ID <path>`                                                                                                                                                                                                  |
@@ -56,7 +56,7 @@ env | grep -E '^(HC_TERMINAL_(SOCKET|ID)|HERDR_ENV|HERDR_PANE_ID)='
 
 ## §1 Delegation sequence
 
-Steps 1–2 are planning only: probing and template selection may run, but nothing launches yet. Before step 3 (`hc run`, `herdr-app do tab.new`, or a template launch), present delegation's Orchestration preflight and wait for explicit approval. Show the exact invocation that approval covers: for a direct launch, the full `hc run` command including harness, model/effort flags, approval flag, `--cwd`, `--on <machine>` if remote, whether it is `--bg` or deliberately visible, name, and task text; for a template launch, the installed template's name plus its relevant `command:` line and seat customizations (provider/model, effort, posture). Changing any of those after approval means relaunch, i.e. re-approval. A request to delegate approves the work, not the seat plan.
+Steps 1–2 are planning only: probing and template selection may run, but nothing launches yet. Before step 3 (`hc run`, `herdr-app do tab.new`, or a template launch), present delegation's Orchestration preflight and wait for explicit approval. Show the exact invocation that approval covers: for a direct launch, the full `hc run` command including harness, model/effort flags, approval flag, `--cwd`, `--on <machine>` if remote, placement (hidden unless stated, see "Seat placement"), name, and task text; for a template launch, the installed template's name plus its relevant `command:` line and seat customizations (provider/model, effort, posture). Changing any of those after approval means relaunch, i.e. re-approval. A request to delegate approves the work, not the seat plan.
 
 1. **Decide fleet, then seats**, using delegation §4.7 (fleet size → harness spread → model per seat → budget). That reasoning is edition-independent; read it there. Probe availability on this machine, never from memory.
 
@@ -76,7 +76,7 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
    - **Never launch a delegated harness bare — always pass an approval flag** (standing decision 2026-11-12: bare seats stalled at permission prompts while the primary sat in `hc wait`, wasting whole 180 s wait-timeouts). Pick from delegation §4.5 and confirm in the local `<harness> --help` — do not invent a flag. Intermediate default: `claude --permission-mode acceptEdits`, `gemini --approval-mode auto_edit`, `codex -s workspace-write -a never`, `copilot --allow-all-tools`, `agy --dangerously-skip-permissions`, `pi`/`opencode` nothing.
    - **Go full yolo when the seat will be waited on and nobody services its prompts** — `hc wait` (especially `--children all` in step 4) makes every blocked seat cost a 180 s check-in, indefinitely, and §3 recovery presumes a person to ask. Yolo flags: `claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`/`--approval-mode yolo`, `copilot --yolo`/`--allow-all`, `agy --dangerously-skip-permissions`. Limits (mirror delegation §4.5): never yolo anything touching secrets, credentials or privileged entry (§3); keep to repos/dirs the task owns; say in one chat line which flag each seat got. Flags cannot change mid-session — the fix is `hc kill; hc rm` + relaunch with the flag. A watched interactive seat the person is steering may keep the intermediate default.
    - For **template** launches, the approval flag belongs in the template's `command` frontmatter (it also holds the model), not on the `hc run` line — flags after a template name are the task.
-   - **After launching, adopt the seat into a visible tab** (`hc label <t> herdr.space=<id>`) — default ON, see "Making a seat visible".
+   - **Leave the seat hidden** unless the approved plan says otherwise, see "Seat placement".
    - Do not let children start more agents unless you assigned that.
 
 4. **Batch = launch all, then wait once.** Start every seat before waiting: `hc wait --children all` (or `any` to service each as it finishes). `reason: message` means a report is coming as your next input (not something to `read`); `reason: timeout` (180 s) is a check-in, wait again. Batches are watched by the primary, not the person — every seat in one should carry the appropriate approval flag from step 3 (yolo by default here), or a single blocked seat stalls the whole barrier.
@@ -85,25 +85,25 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
 
 6. **Clean up** only what you started: `hc kill <t>; hc rm <t>`. Use `--rm --no-notify` on throwaway runs.
 
-### Making a seat visible — default ON
+### Seat placement — hidden by default
 
-**Standing preference (2026-11-12): the person wants to see what delegated harnesses are doing.** Every delegated seat gets a visible tab; the Agents side panel alone is not acceptable output. Hide only when the user explicitly asks for invisible pure orchestration — and then say so in the summary.
+**Standing preference (2026-12-03, replaces the 2026-11-12 visible-tab default): delegated seats stay hidden**, which works better when the person already has several agents running. A hidden seat is a sub-agent: it sits under its parent's tab without a pane, the `agents` mod lists it, and the person can open it as a floating peek (Ctrl-click, Cmd-click on macOS, a live terminal address). Give every address and name in your summary.
 
-Two paths:
+| Situation                                              | Placement            | How                                                                                                                          |
+| ------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Default, including batches                             | Hidden               | plain `hc run --bg`; no `herdr.*` labels                                                                                     |
+| The person wants a quick look                          | Floating peek        | `herdr-app do terminal.peek --terminal <t>`                                                                                  |
+| The person wants to watch or steer one seat beside you | Split pane           | `herdr-app do terminal.keep --terminal <t> --place right` (or `down`)                                                        |
+| The person wants to follow a seat in full width        | New tab              | `terminal.keep --place tab`, or `hc label <t> herdr.space=<space-id>` (add `herdr.tab=<tab-id>` to place it in an existing tab) |
+| The person has to type into the seat (password, 2FA)   | Tab or split         | as above                                                                                                                     |
+| Done looking, seat still working                       | Back to hidden       | `herdr-app do terminal.park --terminal <t>`                                                                                  |
 
-- **Adopt after the normal launch** (keeps §1 intact): run `hc run --bg` as in §1, then immediately
-  
-  ```sh
-  hc label <t> herdr.space=<space-id>          # app creates a new tab (verified 2026-11-12, hc 0.1.20)
-  # or, to place into an existing tab (ids from `herdr-app ls`):
-  hc label <t> herdr.space=<space-id> herdr.tab=<tab-id>
-  ```
-  
-  `hc wait`/`send`/`read`/`interrupt` handles are unaffected; `hc kill <t>; hc rm <t>` removes the tab too.
-
-- **Launch straight into a tab** (alternative): `herdr-app do tab.new --name <slug> --argv '["<agent>"]' --task "<scope>"`. No first-message stream and no completion signal on the tab, so pair with `hc ls` for status; watch for the exit-127 bashrc bug (Recovery).
-
-Rules that stay: tabs are shown immediately and take focus — accepted by default. Name every one explicitly. Use IDs from `herdr-app ls`, not the focused pane.
+- **A hidden seat cannot ask for attention on screen.** Launch it with an approval flag (step 3), and when one reports `blocked`, tell the person at once with its name and address.
+- A hidden seat ends when its parent's program ends, unless launched with `--outlive-parent`.
+- Giving a seat a pane also enables core keep (a lost program is replaced with a shell); `terminal.park` disables it.
+- `terminal.keep` takes no target pane, so check where focus is (`herdr-app ls`) before splitting. Name new tabs explicitly.
+- `herdr-app do tab.new --name <slug> --argv '["<agent>"]' --task "<scope>"` launches straight into a tab; use it only when a tab was asked for. It gives no first-message stream or completion signal, so pair it with `hc ls`; watch for the exit-127 bashrc bug (Recovery).
+- `peek`, `keep` and `park` are taken from the `herdr-app` 0.1.18 command list and installed guide, not yet live-tested here.
 
 ## §2 Recovery
 

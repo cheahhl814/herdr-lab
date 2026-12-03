@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents for the Herdr editions — fan one task out to N independent seats (2-5) running the same shape of work at once, behind one barrier, then merge and verify. For mechanical fan-out (renames, migrations, per-file review, batched search/analysis), not for critique rounds (that is herdr-lab-brainstorm) or heterogeneous deep tasks (that is herdr-lab-delegation). Picks per-seat tier and thinking effort, enforces the independence preconditions and the shared-quota math, uses the lean seat templates where seats are read-only. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Edition-aware (old herdr CLI and Herdr desktop).
-version: 0.37.3
+version: 0.37.4
 updated: "2026-12-03"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -16,7 +16,7 @@ disable-model-invocation: true
 
 # herdr-lab parallel subagents
 
-> **Edition guard.** Edition-independent protocol. On the old `herdr` TUI CLI, seats and waits work exactly as in `delegation/SKILL.md`; on the Herdr desktop app, follow `desktop/SKILL.md` §1 for launch (`hc run --bg`), the visible-by-default rule, and `hc` wait/read. Read the one matching your session: `HC_TERMINAL_ID` set → desktop; `HERDR_ENV=1` + `HERDR_PANE_ID` → CLI.
+> **Edition guard.** Edition-independent protocol. On the old `herdr` TUI CLI, seats and waits work exactly as in `delegation/SKILL.md`; on the Herdr desktop app, follow `desktop/SKILL.md` §1 for launch (`hc run --bg`), the hidden-by-default placement rule, and `hc` wait/read. Read the one matching your session: `HC_TERMINAL_ID` set → desktop; `HERDR_ENV=1` + `HERDR_PANE_ID` → CLI.
 
 Fan **one task** out to **N seats that all do the same kind of work** — a batch of independent subtasks — behind a single barrier, then merge. This is the middle mode: `delegation` gives each seat a *different* deep task, `brainstorm` makes seats *critique each other*; parallel does neither. Seats never see each other's output.
 
@@ -60,7 +60,7 @@ Per edition; on the desktop these are §1 of `desktop/SKILL.md` with extra disci
 3. Name seats `<batch-slug>-<n>-<harness>` (ledger join key).
 4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. A merge seat is not part of this launch (see "Barrier, verify, merge").
 5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5; desktop: desktop §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
-6. On the desktop, seats are visible by default (`hc label … herdr.space=…`) — keep them visible; the user is watching their machine, not a batch log.
+6. On the desktop, seats are hidden by default (desktop "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
 7. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
 **Lean seats (desktop only; they launch through `hc`).** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats skip skill/extension/MCP injection, which is most of a seat's fixed cost, and cannot edit anything — the correct failure mode for a fan-out seat gone wrong.
