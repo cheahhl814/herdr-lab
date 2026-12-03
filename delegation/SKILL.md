@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.37.0
+version: 0.37.1
 updated: "2026-12-03"
 triggers:
   - user mentions Herdr by name
@@ -224,7 +224,7 @@ Fallback: a herdr-delegated sub-agent with no ask-user tool surfaces its recomme
 | Delegation — N independent sub-tasks | N (one per sub-task) | Split by *work*, never by redundancy. Two seats on the same sub-task duplicate cost, not insight. |
 | Delegation — same task, independent check wanted | 2 (max) | Only when the user asked for a second opinion / cross-check, or the task is T2 and high-stakes. |
 | Delegation — batch with dependent steps | 1 per independent step | Serialize dependent steps; concurrent writers need worktree isolation (§1), not extra seats. |
-| Brainstorm — divergent ideation | 4–6 | Breadth: distinct seats = distinct ideas. Cost grows linearly, coordination does not improve. |
+| Brainstorm — divergent ideation | 4–5 | Breadth: distinct seats = distinct ideas. Cost grows linearly, coordination does not improve. |
 | Brainstorm — convergent design choice | 3–5 | 3+ is required for a plurality vote; 2 seats stop after R1 (brainstorm §3). |
 | Brainstorm — convergent factual check | 2–3 | Evidence-checked, no counting — more seats do not add evidence. |
 | Brainstorm — synthesis / draft | 2–4 | Each seat contributes a section; past 4 the merge cost exceeds the gain. |

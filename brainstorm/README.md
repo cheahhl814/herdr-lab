@@ -1,6 +1,6 @@
 # herdr-lab-brainstorm
 
-**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.37.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.37.1 · **Type**: agent skill (workflow-only)
 
 The brainstorming mode of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: bidirectional multi-agent critique rounds over [herdr](https://github.com/ogulcancelik/herdr) panes — not a one-shot opinion poll. Agents take independent positions, critique each other's arguments in an anonymized relay, and the group converges on a decision with the losing argument preserved.
 
@@ -29,7 +29,7 @@ Plain "ask another agent X" with **no** exchange signal is *not* this skill — 
 |:-----|:------|
 | **Setup** | Fleet composition per delegation §4.7: seat count, harness spread, model per seat — all read from the **local probe**, because the corpus describes other machines. |
 | **R0** | Independent draft. The orchestrator writes its own draft *before* reading any seat — you are a participant, and the first answer you read becomes your anchor. |
-| **R1** | Cross-critique via an anonymized relay: positions shuffled and unattributed, seat-written fields copied verbatim, no quotes, no tallies, no confidence levels. |
+| **R1** | Cross-critique via an anonymized relay: positions shuffled and unattributed, seat-written fields copied as written, no raw transcript excerpts, no tallies, no confidence levels. |
 | **R2** | Decision round — only if disagreement remains; rank or vote, no new arguments. Never an R3 without the user's OK. |
 | **Synthesis** | Decision + margin + strongest losing argument + a **Dissent** section. An outvoted position is never presented as agreed. |
 | **Response contract** | The fixed per-seat response fields every round, every seat. |
@@ -44,8 +44,8 @@ The failure mode is agents converging on the first answer they see (arXiv 2502.1
 - **Seat isolation** — seats never see each other's panes; the orchestrator is the only channel.
 - **You are a participant** — your own R0 draft is written first, so you cannot anchor on a seat.
 - **The orchestrator never votes** — it both debates and would tally.
-- **Verbatim relay** — you strip names and shuffle; you never pick, paraphrase, or rank a "strongest" argument.
-- **No quotes, no tallies** — visible majorities trigger conformity; verbatim style leaks authorship.
+- **Fields as written** — you strip names and shuffle; you never pick, paraphrase, or rank a "strongest" argument.
+- **No transcripts, no tallies** — visible majorities trigger conformity; transcript style leaks authorship.
 - **`CHANGED: yes` must name a verified argument** — an unnamed or fabricated citation is discounted and the seat keeps its prior position.
 - **Dissent is mandatory** — the strongest losing argument is reported, not dropped.
 
