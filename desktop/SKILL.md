@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-desktop
 description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
-version: 0.38.2
-updated: "2026-12-03"
+version: 0.38.3
+updated: "2026-12-06"
 triggers:
   - user mentions Herdr desktop, herdr-app, herdr-core or hc
   - delegate to another coding agent while HC_TERMINAL_ID is set
@@ -140,7 +140,7 @@ Same rules as delegation §5: never send, pipe, or paste a secret; never run it 
 - **Goldfish review** (delegation §2.5): same rules; launch the seat with §1 above, read-only, from a template whose context-off coverage you checked in `templates/README.md`.
 
 - **Brainstorm** (`brainstorm/SKILL.md`): the round protocol is edition-independent. Replace its transport with §1 above (seats via `hc run --bg`, barrier via `hc wait --children all`). Read `brainstorm/` and this file together.
-- **Open group chat** (optional): if `command -v groupchat` succeeds, the standalone `group-chat` skill/mod gives a persistent, user-visible room where all seats see each other (discussion, delegation hand-offs, polls, plan→review→execute pipelines). It is a different mode from brainstorm: the herdr-lab protocol (R0/R1/R2, anonymized relay, anti-sycophancy) requires blinded seats, so never run a brainstorm through an open room. Use group-chat for open discussion, brainstorm for critique.
+- **Persistent agent team** (optional): if `command -v agent-team` succeeds, the standalone `agent-team` skill gives a team led by the current session, with one shared record, `@` routing between seats, polls, roles and resume after a reboot. It is a different mode from brainstorm: the herdr-lab protocol (R0/R1/R2, anonymized relay, anti-sycophancy) requires blinded seats, so never run a brainstorm through a team's shared record. Use `agent-team` for ongoing teamwork and open discussion, brainstorm for critique.
 
 ## Safety
 

@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-brainstorm
 description: 'Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab brainstorming mode — bidirectional multi-agent critique rounds over herdr panes, not a one-shot opinion poll. R0 independent draft (orchestrator writes its own first, anti-anchoring), R1 anonymized cross-critique relay (positions shuffled, verbatim seat-written fields, no tallies), R2 decision round only if disagreement remains (rank / vote / evidence-check by sub-mode), synthesis with a Dissent section. Anti-sycophancy countermeasures built in (seat isolation, RELAY FIDELITY self-check, CHANGED: yes must cite a named verified argument, orchestrator never votes). Use when the user wants to brainstorm, debate, cross-examine / stress-test a design, get a devil''s advocate or a second opinion with critique, or have agents argue it out and converge. References herdr-lab-delegation''s sections (§N) for topology, verification, recovery, ledger, and task-tier seating.'
-version: 0.38.2
-updated: "2026-12-03"
+version: 0.38.3
+updated: "2026-12-06"
 triggers:
   - brainstorm / debate / get a second opinion *with critique* together with other agents (bidirectional critique rounds, not a one-shot opinion poll)
   - cross-examine / stress-test / poke holes in my design or plan using another agent
@@ -23,7 +23,7 @@ disable-model-invocation: true
 
 Use when the user asks to brainstorm, debate, or get a second opinion *with critique* — not a one-shot opinion poll (that is plain delegation; see herdr-lab-delegation §1). You (the orchestrator) are both a **participant** and the **only channel** between seats; seats never see each other's panes. That isolation is the anti-sycophancy mechanism (arXiv 2502.19130: agents converge on the first answer they see; staged no-direct-communication visibility is the measured countermeasure) — never break it by pasting raw transcripts across seats.
 
-*Open discussion instead?* If the user wants all seats to see each other in one visible room (not blinded critique), that is the standalone `group-chat` skill (desktop only, needs `groupchat`), not this protocol.
+*Open discussion instead?* If the user wants the seats to see each other's messages in one shared record (not blinded critique), that is the standalone `agent-team` skill (needs `hc` and `agent-team`), not this protocol.
 
 Setup: **fleet composition per delegation §4.7** — seat count from the "Seats" column below (hard cap 5), then harness spread, then model per seat. Effort: low–medium on the breadth/juror seats (variance is the point, not depth); medium–high only on the seat or the orchestrator-side synthesis that must weigh the arguments; never uniform-high across the fleet. Every harness and model name comes from the **local probe** (delegation §4.6 step 2 — `bin/herdr-capabilities.py`): documentation says what a harness supports, not what this machine has, so a seat lineup built from a remembered list is a lineup of unavailable seats. A brainstorm is T3 read-only unless the question needs T2. Seats must sit on **distinct harnesses AND distinct model families** — same-model seats share blind spots, and **your own model family counts as a seat's** (you write the R0 draft, so your prior is in the fleet: 3 seats that all match you are one prior sampled three times). If only one harness or one family is usable, say so plainly and offer to shrink the fleet rather than padding it. Topology per delegation §1 step 1 (no worktrees — advisory agents, see delegation §1's isolation note); one delegation §1.6 ledger row per seat, carrying that seat's `tier`, `harness` and `model`. Write the delegation §4.7.7 fleet plan line first, then state the anchor question, the sub-mode (table below), the seat lineup, and the round cap in one line before R0. Artifacts per round go to `<ledger-dir>/<batch>/r<N>-<seat>.md` (the orchestrator writes them; seats stay read-only).
 
