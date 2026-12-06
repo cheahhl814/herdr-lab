@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: Old herdr TUI CLI edition only (for the Herdr desktop app use herdr-lab-desktop). herdr-lab delegation core (§1-§5) — delegate tasks to another coding agent via herdr panes, run parallel batches (tab-first topology, staged dispatch), verify completion signals, recover stalls/false-settlements, discover models+quota pre-flight (pi/opencode/claude/codex/copilot/agy), match providers to task tiers (T0-T3), and run sudo / privileged / secret-entry commands safely in a dedicated pane. Ships the interruption-survivable batch ledger bin/herdr-batch.py and the offline herdr docs-corpus (never invent a flag; check the corpus or the live --help). Workflow-only, tool schemas are the source of truth. Use when the user mentions Herdr, asks to delegate to another agent, run agents in parallel, run a privileged/secret-entry command in a managed pane, or check another agent's quota/usage.
-version: 0.38.3
+version: 0.39.0
 updated: "2026-12-06"
 triggers:
   - user mentions Herdr by name
@@ -284,6 +284,7 @@ Size is only a hint: it is not capability, closed-model counts are not published
 
 ### 4.7.5 Budget and quota across the fleet
 
+- **Never forward whole transcripts between seats.** Each seat gets its task and a short summary; relaying a shared record multiplies its cost by the number of seats and again on every relaunch.
 - **N concurrent seats on one provider account burn that account's window N times over.** This is concurrency on the *same* account, not cross-harness inference: the §4.6 refusal is about *trusting another harness's probe*; here the burn is knowable because the account is shared.
 - Probes are harness-local. Never claim remaining headroom from a different harness's probe — and never sum a probe across harnesses.
 - If the probed headroom is thinner than the fleet for a hard-cap harness (`copilot`, `agy`): shrink the fleet, spread the seats onto another account/provider, or ask the user. Do not launch N seats into a wall and discover it as five simultaneous 429s.

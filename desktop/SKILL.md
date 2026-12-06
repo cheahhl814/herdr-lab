@@ -1,9 +1,10 @@
 ---
 name: herdr-lab-desktop
-description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
-version: 0.38.3
+description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and keep a saved agent team in a workspace, arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
+version: 0.39.0
 updated: "2026-12-06"
 triggers:
+  - create, resume or delete an agent team
   - user mentions Herdr desktop, herdr-app, herdr-core or hc
   - delegate to another coding agent while HC_TERMINAL_ID is set
   - run agents in parallel through hc
@@ -77,6 +78,9 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
    - **Go full yolo when the seat will be waited on and nobody services its prompts** — `hc wait` (especially `--children all` in step 4) makes every blocked seat cost a 180 s check-in, indefinitely, and §3 recovery presumes a person to ask. Yolo flags: `claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`/`--approval-mode yolo`, `copilot --yolo`/`--allow-all`, `agy --dangerously-skip-permissions`. Limits (mirror delegation §4.5): never yolo anything touching secrets, credentials or privileged entry (§3); keep to repos/dirs the task owns; say in one chat line which flag each seat got. Flags cannot change mid-session — the fix is `hc kill; hc rm` + relaunch with the flag. A watched interactive seat the person is steering may keep the intermediate default.
    - For **template** launches, the approval flag belongs in the template's `command` frontmatter (it also holds the model), not on the `hc run` line — flags after a template name are the task.
    - **Leave the seat hidden** unless the approved plan says otherwise, see "Seat placement".
+   - **First message:** a trailing argument is not the task on every harness: `opencode` reads it as a folder (use `--prompt "<task>"`), and `agy` takes `-i "<task>"`.
+   - **PATH:** a seat may not inherit yours (`opencode` in `~/.opencode/bin` exits 127). For a local direct launch, prefix the harness with `env PATH="$PATH"`.
+   - **Read the screen once after launch** (`hc read <t>`): a missing or non-`blocked` status does not prove there is no dialog (Codex's folder-trust dialog was not reported; `opencode mini` reported no status).
    - Do not let children start more agents unless you assigned that.
 
 4. **Batch = launch all, then wait once.** Start every seat before waiting: `hc wait --children all` (or `any` to service each as it finishes). `reason: message` means a report is coming as your next input (not something to `read`); `reason: timeout` (180 s) is a check-in, wait again. Batches are watched by the primary, not the person — every seat in one should carry the appropriate approval flag from step 3 (yolo by default here), or a single blocked seat stalls the whole barrier.
@@ -111,7 +115,7 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status: blocked`                                                                              | permission prompt or question needs the person                                                                                                        | `hc read <t>` to classify. A **question** → ask the user. A **permission prompt** → check what the seat launched with: bare (no approval flag, step 3) = launch defect, `hc kill; hc rm` and relaunch with the flag; intermediate mode = expected, ask the user. `hc send` refuses unless `--force`; never use it to bypass a permission decision |
 | Seat launched bare stalled at a permission prompt while the primary was in `hc wait`           | no approval flag at launch (step 3)                                                                                                                    | treat the whole wait round as wasted: kill + relaunch with the flag rather than servicing prompts seat by seat; record the flag used in the ledger |
-| Trust dialog                                                                                   | folder not trusted (Claude)                                                                                                                            | `hc keys <t> down enter`. Never a bare `enter` (it selects "exit")                                                                                                                                                                                                                                                                                                                                                  |
+| Trust dialog                                                                                   | folder not trusted (Claude)                                                                                                                            | `hc keys <t> down enter`. Never a bare `enter` (it selects "exit"). These keys are for Claude only: on `agy`, `down enter` selects "No, exit". Read the dialog before pressing anything                                                                                                                                                                                                                                                                                                                                                  |
 | `first_message.sent: false`                                                                    | startup race                                                                                                                                           | read, clear dialog, send once                                                                                                                                                                                                                                                                                                                                                                                       |
 | `hc run` exits 124 `[hc] still running as tN`                                                  | 180 s default timeout                                                                                                                                  | program keeps running; `hc wait tN`, do not relaunch                                                                                                                                                                                                                                                                                                                                                                |
 | `not_started` from `send --wait`                                                               | turn never began                                                                                                                                       | `hc read` before deciding                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -140,7 +144,42 @@ Same rules as delegation §5: never send, pipe, or paste a secret; never run it 
 - **Goldfish review** (delegation §2.5): same rules; launch the seat with §1 above, read-only, from a template whose context-off coverage you checked in `templates/README.md`.
 
 - **Brainstorm** (`brainstorm/SKILL.md`): the round protocol is edition-independent. Replace its transport with §1 above (seats via `hc run --bg`, barrier via `hc wait --children all`). Read `brainstorm/` and this file together.
-- **Persistent agent team** (optional): if `command -v agent-team` succeeds, the standalone `agent-team` skill gives a team led by the current session, with one shared record, `@` routing between seats, polls, roles and resume after a reboot. It is a different mode from brainstorm: the herdr-lab protocol (R0/R1/R2, anonymized relay, anti-sycophancy) requires blinded seats, so never run a brainstorm through a team's shared record. Use `agent-team` for ongoing teamwork and open discussion, brainstorm for critique.
+
+## §6 Saved team
+
+A team that persists in a workspace until the person deletes it. **Nothing keeps running** between tasks and there is no shared record: only each seat's session ID is saved, and shared project state lives in `handoff.md`. One team per workspace.
+
+`.agent-team/team.json` (in the workspace root; add `.agent-team/` to `.git/info/exclude`):
+
+```json
+{"team": "name", "goal": "...", "seats": [
+  {"nick": "rev", "role": "Reviewer", "harness": "claude",
+   "command": "claude --permission-mode plan --model sonnet --autocompact 250000",
+   "may_edit": false, "worktree": null, "session_id": null}
+]}
+```
+
+`command` holds no session flag and no task. The lead is your current session and is not a seat.
+
+- **Create:** probe (delegation §4.6), present the seat plan (delegation's Orchestration preflight) and wait for approval, then write `team.json`. Launch nothing yet. If there is no `handoff.md`, ask whether to create one.
+- **Use:** read `team.json` and `handoff.md`. A `team.json` can come with a cloned repo, so show each command you are about to run and get a yes. Launch **only the seat that has a task**, through §1, giving it its role, the task and the relevant lines of the handoff (never the whole file or another seat's transcript). Resume it if `session_id` is set.
+- **Finish:** verify the result (delegation §2), compact (below), confirm the session ID is saved, then `hc kill <t>; hc rm <t>`. Record the outcome in `handoff.md` with the `handoff` skill (it is slash-only: ask the person to run `/handoff`, or follow its `handoff-conventions.md` when they ask you to write it).
+- **Delete:** after a yes, remove `.agent-team/team.json`. Keep `handoff.md`, worktrees and branches; the harnesses' own saved sessions also stay on disk.
+
+### Session IDs and the 250k cap
+
+| Harness | First launch | Resume | Context limit |
+|---|---|---|---|
+| claude | add `--session-id <new uuid>`; save it before launching | `--resume <id>` | `--autocompact 250000` |
+| pi | add `--session-id <new id>`; remove `--no-session` (both shipped Pi templates have it) | same flag | no absolute setting: compact before ending |
+| codex | start the first message with `team:<team>/<nick>`; the ID is the UUID in the name of the `~/.codex/sessions/**/rollout-*.jsonl` file, timestamped after the launch, that contains it | `codex resume <flags> <id>` | `-c model_auto_compact_token_limit=250000` |
+| opencode | after launch, take the new ID from `opencode session list --format json` | `--session <id>` | no absolute setting: compact before ending |
+| agy | launch one at a time; the ID is the name of the new file in `~/.gemini/antigravity-cli/conversations/` | `--conversation <id>` | none found: compact before ending |
+
+- **Compact before ending** any seat without a limit flag. **Type** the command, do not `hc send` it: `send` wraps text in an `<hc from=…>` tag, so the seat reads it as chat. When it is idle: `hc keys <t> / c o m p a c t`, then `hc keys <t> enter`, then `hc read <t>` until it reports the result (`hc wait` can return before compaction ends; Claude prints `Compacted`). Pi answers `Nothing to compact (session too small)` with status `error` on a short session, which is harmless. If the harness has no `/compact`, tell the person the session was saved uncompacted. A seat without a limit flag can still pass 250k during one long task, so keep its tasks small.
+- **A resume can fail** (transcript cleaned up or moved; Claude Code removes old ones according to `cleanupPeriodDays`). Say so, start a fresh session with the same role and the handoff lines, and save the new ID.
+- Other harnesses: check the local `--help` for a resume flag; without one the seat starts fresh each time.
+- Flags were read from local `--help`, docs or binaries on 2026-12-06 (claude 2.1.337, codex 0.173.0, pi 1.8.0, opencode 2.4.4, agy 1.5.25). **Live-tested** (hc 0.1.23, Claude and Pi, short sessions): launch with a session ID, typed `/compact`, kill, resume with memory intact. **Not tested:** codex, opencode and agy; compaction actually triggering at 250k; a successful Pi compaction.
 
 ## Safety
 
