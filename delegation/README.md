@@ -1,6 +1,6 @@
 # herdr-lab-delegation
 
-**Skill name**: `herdr-lab-delegation` · **Version**: 0.41.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-delegation` · **Version**: 0.42.0 · **Type**: agent skill (workflow-only)
 
 The delegation core of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: delegating to other coding agents in the Herdr desktop app — who to launch (how many harnesses, which harness, which model), how to launch and wait with `hc`, arrange the window with `herdr-app`, verify, merge and recover, run sudo safely, and keep a saved agent team.
 

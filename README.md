@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.41.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.42.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.41.0** (updated 2026-12-06). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`.
+> Current version: **v0.42.0** (updated 2026-12-06). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list.
 
 ## Contents
 
@@ -73,7 +73,7 @@ The skill is a **router master + four sub-skills**. `SKILL.md` routes; the sub-s
 |:-----|:-----------|:----------------|
 | `SKILL.md` | `herdr-lab` | Router: detects the intent, then routes; fires on bare "use herdr" |
 | `delegation/SKILL.md` | `herdr-lab-delegation` | delegate / parallel batch / sudo / saved teams — approval preflight, fleet composition, tiers, `hc` launch, wait, recovery, merge-back, ledger, verification |
-| `parallel/SKILL.md` | `herdr-lab-parallel` | homogeneous fan-out of one task to N seats — independence precheck, 2–5 seat cap, per-seat tier/effort table, barrier, merge + verify |
+| `parallel/SKILL.md` | `herdr-lab-parallel` | homogeneous fan-out of one task to N seats — independence precheck, 2–5 concurrent-seat cap, per-seat tier/effort table, barrier, merge + verify |
 | `brainstorm/SKILL.md` | `herdr-lab-brainstorm` | critique rounds — R0 draft → R1 anonymized cross-critique → R2 decision round → synthesis + Dissent |
 | `desktop-mods/SKILL.md` | `herdr-lab-desktop-mods` | customize the desktop window — clone/write mods and layouts, install community ones, usage meters |
 
@@ -86,11 +86,11 @@ Before any launch, the skill decides **how many harnesses** to involve, **which 
 
 | Decision | Rule |
 |:---------|:-----|
-| **Fleet size** | Prescriptive table by intent — delegation 1 seat (N for N sub-tasks, 2 max for a cross-check); brainstorm 4–5 divergent, 3–5 convergent, 2–3 factual, 2–4 synthesis. **Hard cap 5** unless the user asks. |
+| **Fleet size** | Prescriptive table by intent — delegation 1 seat (N for N sub-tasks, 2 max for a cross-check); brainstorm 4–5 divergent, 3–5 convergent, 2–3 factual, 2–4 synthesis. **Hard cap 5 concurrent seats** (sequential waves are fine; a merged or lost ledger row frees its slot) unless the user asks. |
 | **Harness spread** | Implementation batches: same harness/family across seats (consistency, one quota plan). Brainstorm: **distinct harnesses AND distinct model families** — and the **orchestrator's own model family counts as a seat's**, since it writes the R0 draft. |
 | **Model per seat** | Each seat gets its own tier and tier-matched model (§4.6). Implementation: one family across seats. Brainstorm: deliberately different families, at least one on another provider when available. |
 | **Budget** | N concurrent seats on one provider account burn that window N times over. Probes are harness-local; shrink the fleet, spread accounts, or ask — never launch N seats into a wall of 429s. |
-| **Record** | A fleet-plan line before the first launch; the §1.6 ledger row carries `tier`, `harness` and `model` (`bin/herdr-batch.py` gained a `model` field in v0.25.0). |
+| **Record** | A fleet-plan line before the first launch; the §1.6 ledger row carries `tier`, `harness` and `model` (`bin/herdr-batch.py` gained a `model` field in v0.25.0), plus optional provenance pins `pin_code`/`pin_pipeline`/`pin_data`. |
 
 Model *names* are never hardcoded — §4.6 re-discovers them at call time.
 

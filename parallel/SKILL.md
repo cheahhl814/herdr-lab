@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
-description: Parallel subagents in the Herdr desktop app. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Fans one task out to 2-5 seats doing the same shape of work behind one barrier, then merges and verifies. Not for critique rounds (herdr-lab-brainstorm) or heterogeneous deep tasks (herdr-lab-delegation). Picks per-seat tier and effort, enforces independence preconditions and shared-quota math, and uses lean seat templates for read-only seats.
-version: 0.41.0
+description: Parallel subagents in the Herdr desktop app. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Fans one task out to 2-5 concurrent seats doing the same shape of work behind one barrier, then merges and verifies. Not for critique rounds (herdr-lab-brainstorm) or heterogeneous deep tasks (herdr-lab-delegation). Picks per-seat tier and effort, enforces independence preconditions and shared-quota math, and uses lean seat templates for read-only seats.
+version: 0.42.0
 updated: "2026-12-06"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -33,7 +33,7 @@ Not for: shared-mutable-state tasks, sequential pipelines, critique/decision tas
 
 ## Fleet sizing and model/effort per seat
 
-Hard cap **5 seats** (delegation §4.7.2) — beyond that the user must explicitly ask. Same harness family across seats (batch rule, §4.7.3); spread is for brainstorms, not fan-out. Pick per seat, not per fleet:
+Hard cap **5 seats** (a limit on concurrent seats — sequential waves are fine; a merged or lost ledger row frees its slot) (delegation §4.7.2) — beyond that the user must explicitly ask. Same harness family across seats (batch rule, §4.7.3); spread is for brainstorms, not fan-out. Pick per seat, not per fleet:
 
 | Seat role | Tier (§4.6) | Model class | Effort / thinking |
 |:----------|:-------------|:------------|:------------------|
@@ -63,14 +63,14 @@ Follow `delegation/SKILL.md` §1, with extra discipline:
 6. Seats are hidden by default (`delegation/references/hc.md`, "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
 7. Register every seat in the ledger (`../bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
-**Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `delegation/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `desktop/templates/README.md`.
+**Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `delegation/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `delegation/templates/README.md`.
 
 ## Barrier, verify, merge
 
 1. One barrier for the whole batch: `hc wait --children all`. A 180 s timeout is a check-in, not a failure; wait again.
-2. Read every seat (`hc read <t>` / delegation §2). **`done` is not completion** — match the explicit completion signal and the per-subtask acceptance check from the fleet plan.
+2. Read every seat (`hc read <t>` / delegation §2). **`done` is not completion** — match the explicit completion signal, the delegation §2 receipt (commands, exit codes, artifact paths, hash), and the per-subtask acceptance check from the fleet plan.
 3. Merge in the subtask order from the plan. Conflicts mean the independence test failed — stop and report; do not improvise a merge policy for the user. For worktree batches, delegation §1.5's gate, review and cleanup still apply, but this rule replaces its step that sends conflicts back to the owning agent.
-   - **Optional merge seat:** list it in the fleet plan from the start; it counts toward the cap of 5. Launch it only after the barrier and step 2, and give it the verified outputs. If the merged result needs review, use a goldfish review (delegation §2.5), not the merge seat.
+   - **Optional merge seat:** list it in the fleet plan from the start; it counts toward the cap of 5 concurrent seats (sequential waves are fine; a merged or lost ledger row frees its slot). Launch it only after the barrier and step 2, and give it the verified outputs. If the merged result needs review, use a goldfish review (delegation §2.5), not the merge seat.
 4. Only after merge: aggregate report — per-subtask verdict, evidence, skipped/failed seats, and anything you did not verify.
 
 ## Failure handling

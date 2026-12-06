@@ -69,13 +69,13 @@ Fire the §4.6 step-4 gate (house Evidence + Recommend + Options) when **any** o
 - only one harness is usable but the plan needs distinct seats;
 - every seat lands on one provider account and the task is T2 or unattended;
 - two candidates tie for a seat's model, or a seat's tier is genuinely ambiguous;
-- the fleet would exceed the hard cap of 5.
+- the fleet would exceed the hard cap of 5 concurrent seats.
 
 Never fire for an unambiguous single-seat T0/T1 pick, or when `~/.config/herdr/routing.json` resolves the tier.
 
 ### 4.7.7 Fleet plan artifact
 
-Write one line per seat plus a header **before** the first launch, and keep the ledger in step with it (the ledger row carries `tier`, `harness`, and — since v0.25.0 — `model`):
+Write one line per seat plus a header **before** the first launch, and keep the ledger in step with it (the ledger row carries `tier`, `harness`, `model` (since v0.25.0) and optionally the provenance pins `pin_code`/`pin_pipeline`/`pin_data` (§1.6)):
 
 ```text
 fleet: 3 seats | seat1 t1 feature → claude / sonnet | seat2 t2 refactor → claude / opus | seat3 t3 cross-check of seat2 → codex / gpt-5

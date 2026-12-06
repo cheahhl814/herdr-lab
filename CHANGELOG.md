@@ -1,5 +1,16 @@
 # Changelog
 
+### v0.42.0 (2026-12-06)
+
+- **§2 receipt rule** (`delegation/SKILL.md`): deliverers must now state the commands run, exit codes, artifact paths and the sha256 of the primary artifact (or `receipt: none …` for no artifacts / read-only reviews) — a done report without a receipt is not completion. Receipts are claims to be spot-checked before anything irreversible rests on them.
+- **§2 loop cap**: iterating against a pass/fail check is capped at 2 retry rounds; LLM re-review stays capped by §2.5's single re-check.
+- **§2.5**: when the goldfish seat must judge against sources, the lead either pastes the sources into the brief or grants a read-only fetch/search tool and says so — the single sanctioned exception to "restrict tools".
+- **§4.5 irreversible actions**: deleting/overwriting raw data, releasing data outside the team (incl. human/clinical data), external submission, compute above the plan's budget, and deleting shared state always need explicit preflight approval — never yolo, never silently delegated; copy the list into every seat's brief.
+- **Batch ledger pins** (`bin/herdr-batch.py`): new optional provenance fields `pin_code` (commit SHA), `pin_pipeline` (pipeline/tool + version), `pin_data` (input-manifest sha256) via `--pin-code/--pin-pipeline/--pin-data` or `--field`; printed by `show` only when set; never required for `verified`. New `bin/test_ledger_pins.py`.
+- Fresh-seat review found two stale `desktop/…` references (`parallel/SKILL.md`, `delegation/templates/README.md`) — fixed.
+- The 5-seat cap is documented everywhere as a limit on *concurrent* seats; sequential waves are fine and need no re-approval.
+- This release was implemented by a three-seat team (Claude Sonnet, Pi/glm-5.3) and reviewed by a fresh Opus seat against the implementation plan; see `PLAN.md` (untracked, deleted after execution).
+
 ### v0.41.0 (2026-12-06)
 
 - Removed the `bin` and `docs-corpus` symlinks from the five sub-skill folders. Sub-skills now reach the shared root copies as `../bin/` and `../docs-corpus/`.

@@ -21,6 +21,11 @@ Row fields:
   state         pending | working | blocked | done | idle | lost | merged
   verified      §2 output check passed (bool)
   round         brainstorming sub-skill: last completed round (r0/r1/r2/synthesis)
+  pin_code      commit SHA of the code under test (optional)
+  pin_pipeline  pipeline/tool identity + version, free-form
+                (e.g. "nf-core/rnaseq 3.14.0") (optional)
+  pin_data      sha256 of the input manifest (optional)
+  The pin_* fields are optional provenance, never required for verified=true.
 
 Seat cap (§4.7.2): `set` refuses to create a row past 5 concurrent seats
 (hard cap = active rows, i.e. not merged/lost). That is the ledger-facing
@@ -33,6 +38,7 @@ their seat for the next wave.
 Subcommands:
   new   [--dir DIR]           create a ledger, print its path
   set   FILE --agent NAME [--field NAME=VALUE ...] [--verified BOOL]
+                              [--pin-code SHA] [--pin-pipeline TEXT] [--pin-data SHA256]
                               [--user-approved]
                               create/update a row; NAME=VALUE where NAME is any
                               field except agent_name/verified. --user-approved
@@ -65,7 +71,11 @@ FIELDS = (
     "session_id",
     "state",
     "round",
+    "pin_code",
+    "pin_pipeline",
+    "pin_data",
 )
+PINS = ("pin_code", "pin_pipeline", "pin_data")
 TERMINAL_STATES = {"merged", "lost"}
 MAX_SEATS = 5  # §4.7.2 hard cap — CONCURRENT seats, not lifetime batch rows
 
@@ -131,6 +141,9 @@ def cmd_set(args) -> None:
         {"agent_name": args.agent, "state": "pending", "verified": False},
     )
     updates = dict(f.split("=", 1) for f in args.field)
+    for pin in PINS:
+        if getattr(args, pin) is not None:
+            updates[pin] = getattr(args, pin)
     unknown = set(updates) - set(FIELDS)
     if unknown:
         sys.exit(
@@ -150,6 +163,8 @@ def cmd_show(args) -> None:
     rows = sorted(data["rows"].values(), key=lambda r: r["agent_name"])
     cols = ["agent_name", "harness", "model", "tier", "round", "state", "verified",
             "terminal", "worktree", "task"]
+    if any(row.get(p) for row in rows for p in PINS):
+        cols += PINS
     if args.md:
         print("| " + " | ".join(cols) + " |")
         print("|" + "|".join([" --- "] * len(cols)) + "|")
@@ -192,6 +207,9 @@ def main() -> None:
                        help="agent name (§1 step 3 naming = join key)")
     p_set.add_argument("--field", action="append", default=[], metavar="NAME=VALUE",
                        help=f"set one field; repeatable; names: {', '.join(FIELDS)}")
+    for pin in PINS:
+        p_set.add_argument("--" + pin.replace("_", "-"), dest=pin, metavar="TEXT",
+                           help=f"set {pin} (same as --field {pin}=TEXT)")
     p_set.add_argument("--verified", metavar="BOOL",
                        help="§2 output check passed (true/false)")
     p_set.add_argument("--user-approved", action="store_true",

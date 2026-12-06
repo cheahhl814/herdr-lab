@@ -77,7 +77,7 @@ findings-first final reply for `hc read`.
 Heavy bodies: scoped edits welcome, worktree/scope respect, no unrequested subagents,
 end with a changed-paths + verification report for `hc read`.
 
-**Unattended heavy fleets:** the intermediate posture stalls on shell-approval prompts when no one watches. For fully unattended batches flip each seat to its harness's yolo flag yourself (`claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`, `copilot --allow-all`, `agy --dangerously-skip-permissions`; pi needs nothing) — the orchestrator then cannot service approvals, so humans out of the loop requires yolo or read-only. Never for secrets/privileged entry (desktop/SKILL.md §3).
+**Unattended heavy fleets:** the intermediate posture stalls on shell-approval prompts when no one watches. For fully unattended batches flip each seat to its harness's yolo flag yourself (`claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`, `copilot --allow-all`, `agy --dangerously-skip-permissions`; pi needs nothing) — the orchestrator then cannot service approvals, so humans out of the loop requires yolo or read-only. Never for secrets/privileged entry (delegation §5).
 
 ## Verified against
 

@@ -41,3 +41,15 @@ Most harnesses block shell commands by default. Pass the flag on the `hc run` li
 
 - **Never launch a delegated harness bare — always pass an approval flag** (standing decision: bare seats stalled at permission prompts while the primary sat in `hc wait`, wasting whole 180 s wait-timeouts). Pick from the table above and confirm in the local `<harness> --help` — do not invent a flag. Intermediate default: `claude --permission-mode acceptEdits`, `gemini --approval-mode auto_edit`, `codex -s workspace-write -a never`, `copilot --allow-all-tools`, `agy --dangerously-skip-permissions`, `pi`/`opencode` nothing.
 - **Go full yolo when the seat will be waited on and nobody services its prompts** — `hc wait` (especially `--children all`, §1 step 4) makes every blocked seat cost a 180 s check-in, indefinitely, and §3 recovery presumes a person to ask. Yolo flags: `claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`/`--approval-mode yolo`, `copilot --yolo`/`--allow-all`, `agy --dangerously-skip-permissions`. Limits: never yolo anything touching secrets, credentials or privileged entry (§5); keep to repos/dirs the task owns; say in one chat line which flag each seat got. Flags cannot change mid-session — the fix is `hc kill; hc rm` + relaunch with the flag. A watched interactive seat the person is steering may keep the intermediate default.
+
+## Irreversible actions (never yolo, never delegated silently)
+
+Always need explicit user approval at the preflight; if discovered mid-run, the seat stops and asks:
+
+- (a) deleting or overwriting raw/primary data;
+- (b) releasing data outside the team (including, in any form, human/clinical data);
+- (c) submitting anything externally (paper, grant, email, public release);
+- (d) compute/spend above the budget stated in the plan;
+- (e) deleting shared state (shared refs, shared DBs, shared branches).
+
+Full auto-approval for anything else never covers these. Copy this list into the brief of every seat that could reach them.

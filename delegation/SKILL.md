@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-delegation
 description: 'herdr-lab delegation for the Herdr desktop app (hc, herdr-app). Use when the user mentions Herdr, delegates to another coding agent, runs agents in parallel, creates, resumes or deletes an agent team, runs sudo or another secret-entry command, or asks about another agent''s quota/usage. Covers approval preflight, fleet composition, task tiers (T0-T3), hc launch, wait and recovery, permission flags, worktree merge-back, batch ledger, verification, goldfish review and saved teams.'
-version: 0.41.0
+version: 0.42.0
 updated: "2026-12-06"
 triggers:
   - user mentions Herdr, herdr-app, herdr-core or hc
@@ -36,7 +36,7 @@ Before any `hc run`, `herdr-app do tab.new` or template launch, present a compac
 
 Probing and template selection may run before approval; nothing launches. Show the exact invocation that approval covers: for a direct launch, the full `hc run` command including harness, model/effort flags, approval flag, `--cwd`, `--on <machine>` if remote, placement (hidden unless stated, §1 step 3), name, and task text; for a template launch, the installed template's name plus its relevant `command:` line and seat customizations (provider/model, effort, posture). Changing any of those after approval means relaunch, i.e. re-approval.
 
-Keep it short enough to scan. A single read-only seat may use a one-line plan (harness/model, read-only, placement); use the full list for 2+ seats, write seats, or any non-default posture. If the user asks for changes, revise and ask again; do not launch until they approve. Re-ask before any material change: seat added/removed/swapped, harness/model change, escalation to yolo/unattended, cwd change, exceeding the 5-seat cap, or re-dispatching a lost seat. After approval, write the §4.7.7 fleet-plan line (the compact form of this plan) and the §1.6 ledger rows before the first launch. This is an orchestration checkpoint, not a mandate to create `PLAN.md`; create one only when the delegated work is itself a repo implementation task and the user wants a plan file. If the host has a plan-approval step (e.g. plan mode), present the plan there; otherwise ask directly. Do not invoke an external prompt-optimization skill as a gate; it may be used after approval only to tighten an individual seat prompt. This gate applies to parallel and brainstorm launches too (one approval per fleet/round set, not per seat). A privileged/sudo terminal is not a harness seat and follows §5.
+Keep it short enough to scan. A single read-only seat may use a one-line plan (harness/model, read-only, placement); use the full list for 2+ seats, write seats, or any non-default posture. If the user asks for changes, revise and ask again; do not launch until they approve. Re-ask before any material change: seat added/removed/swapped, harness/model change, escalation to yolo/unattended, cwd change, exceeding the 5-seat cap (concurrent seats only; sequential waves are fine), or re-dispatching a lost seat. After approval, write the §4.7.7 fleet-plan line (the compact form of this plan) and the §1.6 ledger rows before the first launch. This is an orchestration checkpoint, not a mandate to create `PLAN.md`; create one only when the delegated work is itself a repo implementation task and the user wants a plan file. If the host has a plan-approval step (e.g. plan mode), present the plan there; otherwise ask directly. Do not invoke an external prompt-optimization skill as a gate; it may be used after approval only to tighten an individual seat prompt. This gate applies to parallel and brainstorm launches too (one approval per fleet/round set, not per seat). A privileged/sudo terminal is not a harness seat and follows §5.
 
 ## §1 Delegation sequence
 
@@ -77,7 +77,7 @@ Applies whenever §1's isolation rule produced 2+ worktrees. Never leave this to
 
 ## §1.6 Batch ledger (interruption-survivable state)
 
-For any batch of 2+ agents — and any single long-running delegation you might need to resume after context loss — keep a JSON ledger via `../bin/herdr-batch.py` (at the herdr-lab root; stdlib-only, see its `--help`). One row per agent: `{agent_name, task, tier, harness, model, terminal, worktree, session_id, state, verified}` — `tier`, `harness` and `model` carry the fleet plan (§4.7.7), so the fleet survives context loss. `terminal` is the `hc` address (`t7`, or `machine/t7`); `state` is `pending|working|blocked|done|idle|lost|merged`.
+For any batch of 2+ agents — and any single long-running delegation you might need to resume after context loss — keep a JSON ledger via `../bin/herdr-batch.py` (at the herdr-lab root; stdlib-only, see its `--help`). One row per agent: `{agent_name, task, tier, harness, model, terminal, worktree, session_id, state, verified, pin_code, pin_pipeline, pin_data}` — `tier`, `harness` and `model` carry the fleet plan (§4.7.7), so the fleet survives context loss. `terminal` is the `hc` address (`t7`, or `machine/t7`); `state` is `pending|working|blocked|done|idle|lost|merged`. Pins are optional provenance (code SHA / pipeline version / data-manifest sha256), set with `--pin-*`; never required for `verified`.
 
 - **Update the row at every state transition** (start, each §3 recovery, verification, merge-back) — once a batch outgrows a single turn, the ledger, not your context, is the source of truth.
 - **Resume after context compaction**: `hc ls`, match rows by seat name (that is why the `<task-slug>-<harness>` naming matters).
@@ -91,6 +91,8 @@ Status comes only from the program's own reports (`idle|working|done|blocked|err
 
 - Long answers: ask the agent to write the full response to a `.md` file and read that file.
 - Suggested prompt chips on a screen are UI suggestions only — never treat them as sent prompts or auto-send them.
+- **Receipt:** before reporting done, the seat must state (a) the exact command(s) it ran, (b) their exit codes, (c) artifact paths, and (d) the sha256 of the primary artifact (when one exists — otherwise `sha256: none`). Read-only review seats (no commands run) state: `receipt: none (read-only review; sources cited)`. Example: `make build` (0), `pytest -q` (0); artifact `dist/app.tar.gz`, sha256 `a3f9…`. Missing or hand-wavy receipts are not completion. Treat receipts as claims: before relying on one for anything irreversible, spot-check it (e.g. re-hash the primary artifact).
+- **Loop cap:** iterating a fix against a pass/fail check (test, hash, lint, schema) is allowed — at most 2 retry rounds, then report to the user. LLM re-review of a fix is capped by §2.5's single re-check; do not loop it.
 - **Verification economics**: re-checking is for changed inputs, not ceremony. Reuse a check's existing result when its inputs are unchanged (a handoff to another agent, a re-read, or a re-prompt does NOT by itself invalidate evidence or require a second full suite); rerun only checks whose inputs changed, whose results are stale relative to later edits, or that contradict other evidence. Conversely, never carry evidence forward across an edit that could have affected it. The expensive failure is double-sided: re-running an already-green suite burns the batch's time budget without adding information, and trusting a stale green result hides a regression.
 
 ## §2.5 Goldfish review (fresh-reader check)
@@ -99,11 +101,11 @@ One fresh seat checks what the lead wrote or accepted, knowing none of the histo
 
 **Use it for:** a cross-check of another seat's work (§4.7.2); a T2 write brief before dispatch (optional); a brainstorm synthesis (brainstorm step 4). Skip it for T0, mechanical, or cheaply testable work.
 
-**Seat:** read-only (T3), a new session never reused, a different model family where available (else say so). List it in the plan from the start; it counts toward the cap of 5, and adding it later means re-asking.
+**Seat:** read-only (T3), a new session never reused, a different model family where available (else say so). List it in the plan from the start; it counts toward the cap of 5 concurrent seats, and adding it later means re-asking.
 
 **Launch:** §1, read-only, from a template whose context-off coverage you checked in `templates/README.md`.
 
-**It gets** only the document or artifact, the sources it references, the acceptance criteria, and any hard project rules, written into the brief. **It never gets** your conversation, reasoning, expected answer, or other reviews. A new session is not enough on its own: turn off instruction files and memory with whatever the local `<harness> --help` supports, and if you cannot, say so in the report. Restrict tools too: MCP servers or thread-history tools can hand the history back.
+**It gets** only the document or artifact, the sources it references, the acceptance criteria, and any hard project rules, written into the brief. **It never gets** your conversation, reasoning, expected answer, or other reviews. A new session is not enough on its own: turn off instruction files and memory with whatever the local `<harness> --help` supports, and if you cannot, say so in the report. Restrict tools too: MCP servers or thread-history tools can hand the history back. The one exception: a seat judging a document against sources may get the sources pasted into the brief, or a read-only fetch/search tool granted explicitly in the brief.
 
 **It returns:**
 
@@ -122,7 +124,11 @@ Per-harness model list commands, model flags, quota surfaces and the quota probe
 
 ## §4.5 Permission / auto-approval modes at launch
 
-**Before any launch, read the flag table, escalation ladder and unattended-yolo rule in [references/launch-config.md](references/launch-config.md).** Never invent a flag; full auto-approval needs the user's explicit unattended intent and never covers secrets, credentials or paths outside the task.
+**Before any launch, read the flag table, escalation ladder and unattended-yolo rule in [references/launch-config.md](references/launch-config.md).** Never invent a flag; full auto-approval needs the user's explicit unattended intent and never covers secrets, credentials or paths outside the task, nor the irreversible actions below.
+
+### Irreversible actions (always ask, never yolo)
+
+Deleting/overwriting raw or primary data; releasing data outside the team (incl. human/clinical data); submitting anything externally (paper, grant, email, public release); compute/spend above the plan's budget; deleting shared state (refs, DBs, branches). Full list and rationale: [references/launch-config.md](references/launch-config.md) (“Irreversible actions”). Always need explicit preflight approval; never delegated silently; discovered mid-run → seat stops and asks; never yolo. Seats can't see this section — copy the list into every seat's brief.
 
 ## §4.6 Provider preflight & task-tier matching
 
@@ -130,7 +136,7 @@ Per-harness model list commands, model flags, quota surfaces and the quota probe
 
 ## §4.7 Fleet composition: seat count, harness spread, model assignment
 
-Read [references/fleet-composition.md](references/fleet-composition.md) (§4.7.1–§4.7.7) **before any plan with a seat in it**. The limits that always apply: order is tier → fleet size → harness spread → model per seat → budget → ask-user gate → fleet-plan line; **hard cap 5 seats**; never forward whole transcripts between seats; N seats on one provider account burn its window N times over.
+Read [references/fleet-composition.md](references/fleet-composition.md) (§4.7.1–§4.7.7) **before any plan with a seat in it**. The limits that always apply: order is tier → fleet size → harness spread → model per seat → budget → ask-user gate → fleet-plan line; **hard cap 5 concurrent seats** (sequential waves fine; merged/lost rows free the slot); never forward whole transcripts between seats; N seats on one provider account burn its window N times over.
 
 ## §5 Privileged & secret-entry commands
 
