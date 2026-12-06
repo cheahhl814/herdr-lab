@@ -34,7 +34,7 @@ once. A plain SIGTERM keeps terminals and screens, but does not save settings.
 The new launcher still chooses the session's location and, on macOS, whether it
 starts from SSH or launchd.
 
-See [security](docs/security.md) for the trust and signing details.
+See [security](docs_security.md) for the trust and signing details.
 
 ## Run it and come back
 
@@ -80,7 +80,7 @@ reports `spawn_failed`. Recovery stays pending and retries, with errors in
 
 Give an agent `hc --skill`. It prints the agent docs in one read, including how to delegate, wait, report back, and clean up.
 
-[Templates](docs/templates.md) give an agent a command and a role.
+[Templates](docs_templates.md) give an agent a command and a role.
 After saving the reviewer example from that page:
 
 ```sh
@@ -112,7 +112,7 @@ hc attach box/t3
 
 Use the address returned by your run, not the example's `box/t3`.
 Programs and files stay on that machine. Your local core brings its terminals into the same list.
-[Machines](docs/machines.md) covers SSH, custom connections, remote files, and reconnecting.
+[Machines](docs_machines.md) covers SSH, custom connections, remote files, and reconnecting.
 
 ## Status comes from the program
 
@@ -125,23 +125,23 @@ Use `hc get review` for a snapshot or `hc events` to follow changes.
 ## Build your own client
 
 `hc schema` prints the request/response API as OpenRPC with JSON Schema.
-[The API docs](schema/README.md) cover connecting, terminal streams, events, and status.
+[The API docs](https://github.com/herdrdev/herdr-core/blob/master/schema/README.md) cover connecting, terminal streams, events, and status.
 Use `hc connect` to carry the protocol over stdin and stdout, including through SSH.
 
 ## Docs
 
-- [Commands](docs/commands.md): generated from the binary's help.
-- [Machines](docs/machines.md): work across machines.
-- [Templates](docs/templates.md): reusable agent roles.
-- [Security](docs/security.md): access, state, and updates.
-- [API](schema/README.md): build a client.
+- [Commands](docs_commands.md): generated from the binary's help.
+- [Machines](docs_machines.md): work across machines.
+- [Templates](docs_templates.md): reusable agent roles.
+- [Security](docs_security.md): access, state, and updates.
+- [API](https://github.com/herdrdev/herdr-core/blob/master/schema/README.md): build a client.
 
 For a quick lookup, run `hc --help` or a command's help, such as `hc run --help`.
 For agents, use `hc --skill`.
 
 ## Build from source
 
-You need Rust, Zig 0.16, and just. CI pins the Rust version in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+You need Rust, Zig 0.16, and just. CI pins the Rust version in [.github/workflows/ci.yml](https://github.com/herdrdev/herdr-core/blob/master/.github/workflows/ci.yml).
 
 ```sh
 git submodule update --init --depth 1
@@ -153,7 +153,7 @@ just check
 
 `just docs` refreshes the command reference. `just docs-check` checks it and the examples; CI runs the same tests.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor setup and checks.
+See [CONTRIBUTING.md](https://github.com/herdrdev/herdr-core/blob/master/CONTRIBUTING.md) for contributor setup and checks.
 
-License: [Apache-2.0](LICENSE). `hc --licenses` prints the included third-party licenses.
+License: [Apache-2.0](https://github.com/herdrdev/herdr-core/blob/master/LICENSE). `hc --licenses` prints the included third-party licenses.
 After a dependency change, regenerate them with `just notices`.

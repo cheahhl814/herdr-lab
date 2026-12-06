@@ -3,7 +3,7 @@
 Generated from the built binary's help. Do not edit by hand.
 Run `just docs` to refresh it and `just docs-check` to check it.
 
-[Start here](../README.md) for a short tour.
+[Start here](README.md) for a short tour.
 
 ## hc
 

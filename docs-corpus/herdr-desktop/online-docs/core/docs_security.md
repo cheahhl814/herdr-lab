@@ -3,7 +3,7 @@
 Core runs commands with your account's access. It is not a sandbox or a permission broker for agents.
 Anyone who can connect to its API can run commands, read and change files, and control its terminals with that access.
 
-[Back to the README](../README.md) · [API](../schema/README.md) · [Report a vulnerability](../SECURITY.md)
+[Back to the README](README.md) · [API](https://github.com/herdrdev/herdr-core/blob/master/schema/README.md) · [Report a vulnerability](https://github.com/herdrdev/herdr-core/blob/master/SECURITY.md)
 
 ## What runs
 
@@ -54,7 +54,7 @@ Adding a machine gives local clients access to its hc account's commands, files,
 Trust the destination, the SSH target, and any custom connection command.
 Machine installation or update copies executable code there and restarts that session's core.
 Forgetting a machine removes the connection here, not its remote programs or state.
-See [machines](machines.md).
+See [machines](docs_machines.md).
 
 ## State and endpoints
 

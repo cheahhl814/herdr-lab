@@ -1,6 +1,6 @@
 ---
 name: herdr-lab-desktop-mods
-description: herdr-lab desktop mods and layouts — change the Herdr desktop app's own interface (herdr-app) by editing files under ~/.config/herdr-app, such as writing or cloning a mod (gpui-kit JavaScript panel), clone a layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or build usage/quota meters and status widgets as mods. Enforces the check → status → shot verification loop and the clone-before-edit rule. Use when the user asks to customize, restyle or extend the Herdr app window; not for delegating agents (herdr-lab-desktop).
+description: herdr-lab desktop mods and layouts. Use when the user asks to customize, restyle or extend the Herdr app window (herdr-app) - write or clone a mod (gpui-kit JavaScript panel) or layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or build usage/quota meters and status widgets. Edits files under ~/.config/herdr-app with the check, status, shot verification loop and the clone-before-edit rule. Not for delegating agents (herdr-lab-desktop).
 version: 0.40.0
 updated: "2026-12-06"
 triggers:

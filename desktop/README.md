@@ -17,7 +17,7 @@ Delegation, parallel batches, waiting, recovery and sudo/secret entry for the He
 
 ## Sources
 
-Offline copies live in `docs-corpus/herdr-desktop/` (see its provenance table in [docs-corpus/README.md](../docs-corpus/README.md)). Live manuals: `hc --skill`, `herdr-app --skill`, `herdr-app commands`, `~/.config/herdr-app/AGENTS.md`.
+Offline copies live in `docs-corpus/herdr-desktop/` (see its provenance table in [docs-corpus/README.md](../docs-corpus/README.md)). Live manuals: `hc --skill`, `herdr-app --skill`, `herdr-app commands`, the guide installed in `~/.config/herdr-app`.
 
 ## Seat templates
 

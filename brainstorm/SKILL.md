@@ -1,6 +1,6 @@
 ---
 name: herdr-lab-brainstorm
-description: 'herdr-lab brainstorming mode — bidirectional multi-agent critique rounds in the Herdr desktop app, not a one-shot opinion poll. R0 independent draft (orchestrator writes its own first, anti-anchoring), R1 anonymized cross-critique relay (positions shuffled, verbatim seat-written fields, no tallies), R2 decision round only if disagreement remains (rank / vote / evidence-check by sub-mode), synthesis with a Dissent section. Anti-sycophancy countermeasures built in (seat isolation, RELAY FIDELITY self-check, CHANGED: yes must cite a named verified argument, orchestrator never votes). Use when the user wants to brainstorm, debate, cross-examine / stress-test a design, get a devil''s advocate or a second opinion with critique, or have agents argue it out and converge. References herdr-lab-delegation''s sections (§N) for fleet, verification, recovery, ledger, and task-tier seating.'
+description: 'herdr-lab brainstorming in the Herdr desktop app. Use when the user wants to brainstorm, debate, stress-test a design, get a devil''s advocate or a second opinion with critique, or have agents argue and converge. Multi-agent critique rounds, not a one-shot poll: R0 independent draft (orchestrator first, anti-anchoring), R1 anonymized cross-critique relay, R2 decision round only if disagreement remains, synthesis with a Dissent section; the orchestrator never votes. References herdr-lab-delegation sections (§N) for fleet, verification, ledger and seating.'
 version: 0.40.0
 updated: "2026-12-06"
 triggers:

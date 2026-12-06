@@ -3,7 +3,7 @@
 Save a command and a role once, then start an agent by name with a task.
 Templates do not install agents or configure their status reporting.
 
-[Back to the README](../README.md) · [Command reference](commands.md#hc-templates)
+[Back to the README](README.md) · [Command reference](docs_commands.md#hc-templates)
 
 ## Make a reviewer
 

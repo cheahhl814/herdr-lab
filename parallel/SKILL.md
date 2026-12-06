@@ -1,6 +1,6 @@
 ---
 name: herdr-lab-parallel
-description: Parallel subagents in the Herdr desktop app — fan one task out to N independent seats (2-5) running the same shape of work at once, behind one barrier, then merge and verify. For mechanical fan-out (renames, migrations, per-file review, batched search/analysis), not for critique rounds (that is herdr-lab-brainstorm) or heterogeneous deep tasks (that is herdr-lab-delegation). Picks per-seat tier and thinking effort, enforces the independence preconditions and the shared-quota math, uses the lean seat templates where seats are read-only. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats.
+description: Parallel subagents in the Herdr desktop app. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Fans one task out to 2-5 seats doing the same shape of work behind one barrier, then merges and verifies. Not for critique rounds (herdr-lab-brainstorm) or heterogeneous deep tasks (herdr-lab-delegation). Picks per-seat tier and effort, enforces independence preconditions and shared-quota math, and uses lean seat templates for read-only seats.
 version: 0.40.0
 updated: "2026-12-06"
 triggers:

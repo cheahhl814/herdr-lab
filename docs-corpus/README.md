@@ -19,4 +19,6 @@ docs-corpus/
     └── online-docs/{app,core,herdr.dev}/  upstream repo docs (source 2)
 ```
 
+Local edits to the copies: relative links in `online-docs/{app,core}/*.md` were repointed to the flattened file names (or upstream URLs), and one image example in `installed-AGENTS.md` was reworded so it is not read as a link. Re-apply after recapturing.
+
 No harness or provider docs are kept here: run the local `<harness> --help`.

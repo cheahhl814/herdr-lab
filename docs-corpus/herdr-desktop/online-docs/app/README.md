@@ -33,7 +33,7 @@ irm https://releases.herdr.dev/app/install.ps1 | iex
 
 Herdr appears in the Start menu. The installer adds `%LOCALAPPDATA%\Programs\herdr-app` to your user PATH. Open a new terminal to pick it up.
 
-The shell and PowerShell installers download and run code. Read the [shell installer](distribution/install.sh) or [PowerShell installer](distribution/install.ps1) first if you prefer.
+The shell and PowerShell installers download and run code. Read the [shell installer](https://github.com/herdrdev/herdr-app/blob/master/distribution/install.sh) or [PowerShell installer](https://github.com/herdrdev/herdr-app/blob/master/distribution/install.ps1) first if you prefer.
 They also install [herdr-core](https://github.com/herdrdev/herdr-core) if it is missing.
 The app can help install or update a core it cannot use.
 
@@ -79,9 +79,9 @@ Duplicate a shipped layout or mod before changing its structure or code. Your co
 Save a personal layout, mod or key file and the window reloads it.
 A broken edit keeps the last good version and reports the error.
 
-Ctrl+Shift+P shows every command and its key (Cmd+Shift+P on macOS). Change any key in `keys.json`; see [the keys section](defaults/AGENTS.md#keys-keysjson) of the mod guide for the format, including JSON objects for named, typed command arguments.
+Ctrl+Shift+P shows every command and its key (Cmd+Shift+P on macOS). Change any key in `keys.json`; see [the keys section](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#keys-keysjson) of the mod guide for the format, including JSON objects for named, typed command arguments.
 
-[Layouts and mods](docs/mods.md) · [Commands](docs/commands.md)
+[Layouts and mods](docs_mods.md) · [Commands](docs_commands.md)
 
 ## Updates and privacy
 
@@ -90,7 +90,7 @@ Settings → Updates shows what is available. What's New opens after an update; 
 Builds from source do not update themselves.
 
 Usage telemetry is on by default in releases. Turn it off in Settings → Privacy.
-Mods are trusted code, not sandboxed extensions. Read [security and privacy](docs/security.md) before installing someone else's mod.
+Mods are trusted code, not sandboxed extensions. Read [security and privacy](docs_security.md) before installing someone else's mod.
 
 ## For agents
 
@@ -108,13 +108,13 @@ herdr-app commands
 ```
 
 The first two inspect the open window. The command list also works without one.
-See the [command reference](docs/commands.md) for arguments.
+See the [command reference](docs_commands.md) for arguments.
 
 ## Build from source
 
-For bugs, mod API requests and code contributions, see [Contributing](CONTRIBUTING.md).
+For bugs, mod API requests and code contributions, see [Contributing](https://github.com/herdrdev/herdr-app/blob/master/CONTRIBUTING.md).
 
-Clone this repo with its submodules. Use Rust 1.95.0 and Zig 0.16.0, the versions used in [CI](.github/workflows/ci.yml).
+Clone this repo with its submodules. Use Rust 1.95.0 and Zig 0.16.0, the versions used in [CI](https://github.com/herdrdev/herdr-app/blob/master/.github/workflows/ci.yml).
 Linux needs the development packages listed in that workflow.
 
 ```sh

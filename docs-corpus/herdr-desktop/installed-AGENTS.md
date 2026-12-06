@@ -450,7 +450,7 @@ within the hour.
 A `RECIPE.md` is a brief: another agent with an empty folder builds the
 layout or mod from it. Write it from the real files, in this order:
 
-1. `# Name`, one paragraph of what the person sees, `![Name](preview.png)`.
+1. `# Name`, one paragraph of what the person sees, an image line showing `preview.png`.
 2. **What you see:** the regions top to bottom or left to right, their
    sizes, colors and type; what each one shows.
 3. **How it behaves:** every agent status (working, blocked, done, idle)

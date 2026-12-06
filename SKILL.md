@@ -36,4 +36,4 @@ This file routes; it does not perform. The workflow is split into five independe
 
 ## Versioning
 
-The master router and all five sub-skills share one version number (currently 0.40.0). Bump all six together whenever the family changes, and keep `README.md` in sync with the same release.
+The master router and all five sub-skills share one version number (currently 0.40.0). Bump all six together whenever the family changes, and keep `README.md` and `CHANGELOG.md` in sync with the same release.

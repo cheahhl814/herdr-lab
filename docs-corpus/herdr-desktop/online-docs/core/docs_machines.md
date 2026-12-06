@@ -3,7 +3,7 @@
 Run a program on another machine and come back to it from here.
 The program lives there. Losing your connection does not end it.
 
-[Back to the README](../README.md) · [Command reference](commands.md#hc-machine)
+[Back to the README](README.md) · [Command reference](docs_commands.md#hc-machine)
 
 ## Add a machine over SSH
 
@@ -28,7 +28,7 @@ To reach a separate core session on the same host:
 hc machine add user@host --name sandbox --session scratch
 ```
 
-Sessions separate terminals and state, not permissions. See [security](security.md).
+Sessions separate terminals and state, not permissions. See [security](docs_security.md).
 
 ## Use another way in
 
@@ -47,7 +47,7 @@ The temporary marker only helps clients show short-lived machines apart; it does
 ### Vercel Sandbox
 
 The `sandbox` CLI does not carry stdin as a plain pipe, so it needs a small helper:
-[`via/vercel-sandbox.py`](via/vercel-sandbox.py) (Python 3, macOS or Linux).
+[`via/vercel-sandbox.py`](https://github.com/herdrdev/herdr-core/blob/master/docs/via/vercel-sandbox.py) (Python 3, macOS or Linux).
 Log in with `sandbox login` first, and give the sandbox a timeout long enough for the work:
 when it stops, its terminals stop with it.
 
@@ -106,7 +106,7 @@ Repeat old/new pairs for several edits; all succeed or none do.
 - If hc is missing or incompatible, use `hc machine update box` to copy this hc there and restart that core. Its terminals keep running.
 - If the connection closes at once, check that the remote login prints no extra text to stdout. The connection carries a byte protocol, not a terminal session.
 - With a custom connection, check that it passes bytes unchanged and does not prompt. Do not request a remote PTY.
-- If a socket path is too long, use a shorter session name or socket path. See [state and endpoints](security.md#state-and-endpoints).
+- If a socket path is too long, use a shorter session name or socket path. See [state and endpoints](docs_security.md#state-and-endpoints).
 
 Once a machine is added, core retries a lost connection. Reattach after it returns.
 To forget the connection here, use `hc machine rm box`. That does not stop its remote terminals.
