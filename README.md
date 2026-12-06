@@ -1,15 +1,15 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.39.1-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.40.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
-Use when the user mentions Herdr, asks to delegate to another agent, run parallel agents, brainstorm/debate with other agents (cross-examine a design, devil's advocate, second opinion with critique), run sudo (or another privileged/secret-entry command) safely in a managed pane, or check another agent's quota/usage. **Workflow-only** — tool schemas (`herdr_layout`, `herdr_pane`, `herdr_agent`) are the source of truth for parameters. Complements the [official herdr skill](https://github.com/herdr).
+Use when the user mentions Herdr, asks to delegate to another agent, run parallel agents, brainstorm/debate with other agents (cross-examine a design, devil's advocate, second opinion with critique), run sudo (or another privileged/secret-entry command) safely, or check another agent's quota/usage. **Workflow-only**, for the **Herdr desktop app** (`hc` + `herdr-app`).
 
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.39.1** (updated 2026-12-06). The workflow is split into a router master + five independently symlinkable sub-skills: `herdr-lab-delegation` (§1-§5), `herdr-lab-parallel` (fan-out seats), `herdr-lab-brainstorm`, and the desktop pair `herdr-lab-desktop` and `herdr-lab-desktop-mods`. v0.39.0 adds saved agent teams on the Herdr desktop (`desktop/SKILL.md` §6). v0.38.0 adds the goldfish review and four model classes. v0.37.0 removes harness induction and the per-harness and provider docs. v0.35.0 removes the decision-model shadow sidecar (`bin/ollaya-shadow.py`) added in v0.33.0. v0.31.0 adds **lean read-only seat templates for the Herdr desktop** (`desktop/templates/`, installed into `~/.config/herdr-core/templates/` via `bin/install-templates.sh` or by asking for template setup) and the **parallel subagents mode**. v0.32.0 adds a **heavy working tier** (T1/T2: stronger models, higher effort, intermediate approval posture) alongside the lean read-only tier. v0.30.0 mandates **approval flags on every delegated desktop launch** (bare seats stalled at permission prompts under `hc wait`). v0.29.0 adds the **Herdr desktop edition** (`hc` + `herdr-app`) beside the old CLI one. v0.25.0 added **fleet composition** (§4.7); v0.26.0 added the **local fleet probe** (`bin/herdr-capabilities.py`) so seat choices are made against the machine's real inventory, plus a README for each sub-skill. See [Changelog](#changelog).
+> Current version: **v0.40.0** (updated 2026-12-06). The workflow is split into a router master + five independently symlinkable sub-skills: `herdr-lab-desktop` (`hc` mechanics, saved teams), `herdr-lab-delegation` (§1-§5 planning and verification), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removes support for the old `herdr` TUI CLI.
 
 ## Contents
 
@@ -25,23 +25,9 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 
 ## Why this skill exists
 
-The official herdr skill ships `herdr_layout` / `herdr_pane` / `herdr_agent` tools and their parameter schemas. This skill **does not redefine those tools** — it defines the workflow around them: when to split a pane, when to delegate to another agent, how to gate a prompt on completion, how to recover from stalls, and — since v0.15.0 — how to run a bidirectional multi-agent brainstorm (critique rounds, not a one-shot opinion poll).
+`hc` and `herdr-app` ship their own manuals. This skill **does not repeat them** — it defines the workflow around them: when to delegate, who to launch, how to verify, how to recover, and how to run a multi-agent brainstorm. For flags read `docs-corpus/herdr-desktop/` or the live `--help`.
 
-If you are looking for the tool API, read `docs-corpus/herdr/` (offline captures of the herdr CLI flags and supported agents). If you are looking for *workflow* (the order in which to call those tools, the checkpoints, the failure recoveries), read `SKILL.md`.
-
-## Two editions
-
-Herdr now exists as two unrelated programs that can be installed side by side. They share only the folder `~/.config/herdr`, not sockets, plugins or commands.
-
-| | Old CLI edition | Desktop edition |
-|:--|:--|:--|
-| Programs | `herdr` (TUI) with the pi-herdr plugin | `herdr-app` (window) + `herdr-core` (`hc`) |
-| Shell marker | `HERDR_ENV=1`, `HERDR_PANE_ID` | `HC_TERMINAL_SOCKET`, `HC_TERMINAL_ID` |
-| Sub-skills | `delegation`, `brainstorm` | `desktop`, `desktop-mods` (brainstorm reuses `desktop` §5 for transport) |
-| Extensions | plugins in `~/.config/herdr/plugins` | mods and layouts in `~/.config/herdr-app` |
-| Docs-corpus | `docs-corpus/herdr/` | `docs-corpus/herdr-desktop/` |
-
-The router checks the environment first and never mixes the two command sets. As of 2026-11-09 the desktop has no shipped equivalent of the usagebar / agent-quota meters; `desktop-mods` explains how to port one.
+v0.40.0 dropped the old `herdr` TUI CLI; the last release supporting it is v0.39.1 (commit `fca3e89`). As of 2026-11-09 the desktop ships no usage or quota meter; `desktop-mods` explains how to build one.
 
 ## Installation
 
@@ -54,7 +40,7 @@ Install the herdr-lab skill from
 https://github.com/cheahhl814/herdr-lab —
 clone it into your agent's skills directory (the path your agent watches
 for skills). Then read SKILL.md (the router) and the sub-skill SKILL.md
-you need (delegation/SKILL.md for §1-§5 delegation, parallel/SKILL.md for fan-out of independent subtasks, brainstorm/SKILL.md
+you need (desktop/SKILL.md and delegation/SKILL.md for delegation, parallel/SKILL.md for fan-out of independent subtasks, brainstorm/SKILL.md
 for bidirectional critique rounds). Confirm when the environment is
 ready.
 ```
@@ -83,25 +69,23 @@ The skill does **not** install any third-party Python packages at install time. 
 
 ## Workflow phases
 
-The skill is a **router master + five sub-skills** (two for the old `herdr` CLI edition, two for the desktop edition, plus `parallel`, which works in both editions). `SKILL.md` routes; the sub-skills do the work. Each sub-skill has its own frontmatter (name, description, version, triggers) and can be symlinked as a standalone skill.
+The skill is a **router master + five sub-skills**. `SKILL.md` routes; the sub-skills do the work. Each sub-skill has its own frontmatter (name, description, version, triggers) and can be symlinked as a standalone skill.
 
 | Path | Skill name | When it is read |
 |:-----|:-----------|:----------------|
-| `SKILL.md` | `herdr-lab` | Router: detects the edition (old CLI vs desktop) and the intent, then routes; fires on bare "use herdr" |
-| `parallel/SKILL.md` | `herdr-lab-parallel` | "fan out this task", "parallel subagents", homogeneous fan-out of one task to N seats — independence precheck, 2–5 seat cap, per-seat tier/effort table, barrier, merge + verify |
-| `delegation/SKILL.md` | `herdr-lab-delegation` | "delegate to claude / codex / opencode / …", "run agents in parallel" — §1 sequence + worktree merge-back + §1.6 batch ledger, §2 verification, §3 recovery, §4/§4.5/§4.6 launch config + tiers, §4.7 fleet composition, §5 sudo pattern |
-| `brainstorm/SKILL.md` | `herdr-lab-brainstorm` | "brainstorm with another agent", "debate these two designs", "devil's advocate", "have the agents argue it out and converge" — R0 draft → R1 anonymized cross-critique → R2 decision round → synthesis + Dissent |
-| `desktop/SKILL.md` | `herdr-lab-desktop` | delegate / parallel batch / sudo in the **Herdr desktop app** — `hc` + `herdr-app`, command map from the old CLI |
-| `desktop-mods/SKILL.md` | `herdr-lab-desktop-mods` | customize the desktop window — clone/write mods and layouts, install community ones, port usage meters |
-
-`delegation/SKILL.md` and `brainstorm/SKILL.md` are the same §1-§5 / §6 content that previously lived in the single SKILL.md, with brainstorm's §-references rewritten to "delegation §N" so they resolve in the split files.
+| `SKILL.md` | `herdr-lab` | Router: detects the intent, then routes; fires on bare "use herdr" |
+| `desktop/SKILL.md` | `herdr-lab-desktop` | delegate / parallel batch / sudo / saved teams — `hc` + `herdr-app` launch, wait, recovery |
+| `delegation/SKILL.md` | `herdr-lab-delegation` | read with `desktop`: approval preflight, worktree merge-back, batch ledger, verification, quota and permission flags, tiers, fleet composition, secret rules |
+| `parallel/SKILL.md` | `herdr-lab-parallel` | homogeneous fan-out of one task to N seats — independence precheck, 2–5 seat cap, per-seat tier/effort table, barrier, merge + verify |
+| `brainstorm/SKILL.md` | `herdr-lab-brainstorm` | critique rounds — R0 draft → R1 anonymized cross-critique → R2 decision round → synthesis + Dissent |
+| `desktop-mods/SKILL.md` | `herdr-lab-desktop-mods` | customize the desktop window — clone/write mods and layouts, install community ones, usage meters |
 
 > [!TIP]
 > Every gated decision in §4-§4.7 surfaces back to the user via `ask_user_question` (Evidence + Recommend + Options) rather than auto-picking. This mirrors how Claude Code and OpenCode surface their permission prompts.
 
 ## Fleet composition (§4.7)
 
-Before any layout call, the skill decides **how many harnesses** to involve, **which harness per seat**, and **which model per seat** — in that order. §4.6 picks a model for one task on one seat; §4.7 covers the fleet.
+Before any launch, the skill decides **how many harnesses** to involve, **which harness per seat**, and **which model per seat** — in that order. §4.6 picks a model for one task on one seat; §4.7 covers the fleet.
 
 | Decision | Rule |
 |:---------|:-----|
@@ -109,9 +93,9 @@ Before any layout call, the skill decides **how many harnesses** to involve, **w
 | **Harness spread** | Implementation batches: same harness/family across seats (consistency, one quota plan). Brainstorm: **distinct harnesses AND distinct model families** — and the **orchestrator's own model family counts as a seat's**, since it writes the R0 draft. |
 | **Model per seat** | Each seat gets its own tier and tier-matched model (§4.6). Implementation: one family across seats. Brainstorm: deliberately different families, at least one on another provider when available. |
 | **Budget** | N concurrent seats on one provider account burn that window N times over. Probes are harness-local; shrink the fleet, spread accounts, or ask — never launch N seats into a wall of 429s. |
-| **Record** | A fleet-plan line before the first layout call; the §1.6 ledger row carries `tier`, `harness` and `model` (`bin/herdr-batch.py` gained a `model` field in v0.25.0). |
+| **Record** | A fleet-plan line before the first launch; the §1.6 ledger row carries `tier`, `harness` and `model` (`bin/herdr-batch.py` gained a `model` field in v0.25.0). |
 
-Grounded in `docs-corpus/herdr/supported-agents.md` (21 kinds, lifecycle-vs-screen-manifest authority, detection limits) and delegation §4.6 (tier → required properties). Model *names* are never hardcoded — §4.6 re-discovers them at call time.
+Model *names* are never hardcoded — §4.6 re-discovers them at call time.
 
 ### Knowing what this machine actually has
 
@@ -125,9 +109,7 @@ python3 bin/herdr-capabilities.py --no-models  # fast pass, no model listing
 
 | Signal | Source | What it tells you |
 |:-------|:-------|:-----------------|
-| Startable kinds | `herdr agent start --help` | The **live** `--kind` enum — never hardcoded (0.8.0 = 21 kinds, 0.9.0 = 23). |
 | Installed | `command -v <executable>` | Which harnesses are actually on PATH here. |
-| Integration state | `herdr integration status` | `current (vN)` = lifecycle authority (state + session); `outdated` = stale; `not installed` = screen-manifest detection only, i.e. the flake risk. Also prints the per-agent hook path, which doubles as an install/auth marker. |
 | Models | `pi --list-models`, `opencode models`, `ollama list` | What each installed harness can run. Harnesses with no CLI list (claude/codex/copilot/agy/gemini) pick the model in-TUI (`/model`) and report quota in-TUI (`/usage`, `/status`). |
 
 Run it once per session and reuse the result; re-run it if a seat fails to start. A missing binary is a fact to report, not a gap to work around silently.
@@ -154,9 +136,9 @@ The brainstorm trigger family (added in v0.15.0/v0.15.1) routes to the bidirecti
 
 ```text
 herdr-lab/
-├── SKILL.md                 # Router master: picks the edition (old CLI vs desktop), then routes to a sub-skill
+├── SKILL.md                 # Router master: routes to a sub-skill
 ├── delegation/
-│   ├── SKILL.md             # herdr-lab-delegation: §1-§5 + §4.7 fleet composition (independently symlinkable)
+│   ├── SKILL.md             # herdr-lab-delegation: planning + verification rules (independently symlinkable)
 │   ├── README.md            # sub-skill README (public face)
 │   ├── docs-corpus -> ../docs-corpus
 │   └── bin -> ../bin
@@ -173,7 +155,7 @@ herdr-lab/
 ├── desktop/
 │   ├── SKILL.md             # herdr-lab-desktop: hc + herdr-app delegation (independently symlinkable)
 │   ├── README.md
-│   ├── templates/           # lean (read-only, T0/T3) + heavy (T1/T2) seat templates for all corpus harnesses + README + installer docs
+│   ├── templates/           # lean (read-only, T0/T3) + heavy (T1/T2) seat templates for seven harnesses + README + installer docs
 │   ├── docs-corpus -> ../docs-corpus
 │   └── bin -> ../bin
 ├── desktop-mods/
@@ -181,10 +163,10 @@ herdr-lab/
 │   ├── README.md
 │   ├── docs-corpus -> ../docs-corpus
 │   └── bin -> ../bin
-├── docs-corpus/             # Shared offline snapshots of herdr CLI + desktop app
+├── docs-corpus/             # Shared offline snapshots of the desktop app
 ├── bin/
 │   ├── herdr-batch.py       # §1.6 batch ledger (new/set/show/todo)
-│   ├── herdr-capabilities.py # §4.6 local fleet probe (kinds / installed / integration / models / routing check)
+│   ├── herdr-capabilities.py # §4.6 local fleet probe (installed / models / routing check)
 │   ├── install-templates.sh # install desktop/templates/*.md into ~/.config/herdr-core/templates/ (no-overwrite)
 │   └── test_routing_check.py # self-check for the probe's routing validation
 ├── LICENSE                  # MIT
@@ -211,13 +193,21 @@ git rev-parse --verify origin/main             # upstream HEAD
 
 ## Hard guarantees
 
-- **Workflow-only, no tool redefinition** — `SKILL.md` never restates `herdr_layout` / `herdr_pane` / `herdr_agent` parameters; it only orders calls and lists recovery paths. Drift rule at the bottom of SKILL.md enforces this. The router `SKILL.md` and both sub-skills each end with that drift rule.
-- **Schema-grounded tool usage** — when the skill recommends a herdr CLI flag, the recommendation is grounded in `docs-corpus/herdr/` captures, not the agent's memory.
-- **Push-UIs over poll loops** — every checkpoint that would otherwise need polling uses `ask_user_question` as a blocking gate (one tool call, zero LLM tokens while waiting). Polling loops with `bash sleep` + `herdr_pane read` are explicitly forbidden.
+- **Workflow-only** — the skills order steps and list recovery paths without repeating the `hc` / `herdr-app` manuals; a drift rule at the bottom enforces this.
+- **Grounded flags** — a recommended flag comes from `docs-corpus/herdr-desktop/` or the live `--help`, not the agent's memory.
+- **No poll loops** — waiting goes through `hc wait`.
 - **Shared assets via symlinks** — `docs-corpus/` and `bin/` live once at the root; per-sub-skill relative symlinks keep every path inside the sub-skill SKILL.mds resolving, whether loaded via the router or as a symlinked standalone skill. `bin/` currently ships `herdr-batch.py` (§1.6 ledger), `herdr-capabilities.py` (§4.6 fleet probe).
-- **No headless harness launches** — the primary harness never starts another harness in headless/non-interactive mode (`-p`, `--print`, `-ne`, `exec`, piped stdin). Every seat is an interactive `herdr_agent` in a managed pane, where lifecycle, verification (§2), and recovery (§3) apply. This is absolute across all tiers — no headless exception anywhere in the skill.
+- **No headless harness launches** — the primary harness never starts another harness in headless/non-interactive mode (`-p`, `--print`, `-ne`, `exec`, piped stdin). Every seat is an interactive `hc` program, where lifecycle, verification (§2), and recovery (§3) apply. This is absolute across all tiers — no headless exception anywhere in the skill.
 
 ## Changelog
+
+### v0.40.0 (2026-12-06)
+
+- **Removed the old `herdr` TUI CLI edition.** Deleted `docs-corpus/herdr/` and all `herdr_layout` / `herdr_pane` / `herdr_agent`, pi-herdr, herdr-convo, zoetrope and agent-quota plugin material.
+- `delegation` is now the planning and verification core with the same section numbers; launch, recovery and sudo steps live in `desktop`. The router reads both.
+- `bin/herdr-capabilities.py` no longer needs the `herdr` binary: it checks a fixed harness list on PATH instead of the live kind enum and integration status.
+- `bin/herdr-batch.py` row fields: `terminal` replaces `pane_id` / `tab_id`; `convo_cursor` is gone.
+- Brainstorm, parallel, diagrams and READMEs updated to match. Earlier entries below describe both editions.
 
 ### v0.39.1 (2026-12-06)
 

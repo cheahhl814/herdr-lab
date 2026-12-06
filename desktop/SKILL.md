@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-desktop
-description: herdr-lab desktop edition — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, and keep a saved agent team in a workspace, arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`) instead of the old `herdr` TUI CLI. Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user says "Herdr desktop/app/hc". Carries the CLI-to-desktop command map, hc delegation sequence, verification and recovery table, sudo pattern, and ledger mapping. Do not use inside the old CLI (HERDR_ENV=1, HERDR_PANE_ID set) — that is herdr-lab-delegation.
-version: 0.39.1
+description: herdr-lab desktop mechanics — delegate to other coding agents, run parallel batches, wait on results, run sudo/secret-entry commands, keep a saved agent team in a workspace and arrange the person's window, using the Herdr desktop app (herdr-app + herdr-core `hc`). Use when `HC_TERMINAL_SOCKET` / `HC_TERMINAL_ID` is set, `hc` and `herdr-app` are on PATH, or the user mentions Herdr. Carries the hc delegation sequence, recovery table, sudo pattern, ledger mapping and saved teams; planning and verification rules are in herdr-lab-delegation.
+version: 0.40.0
 updated: "2026-12-06"
 triggers:
   - create, resume or delete an agent team
@@ -16,50 +16,39 @@ requires:
 disable-model-invocation: true
 ---
 
-# herdr-lab desktop edition
+# herdr-lab desktop
 
-Herdr desktop is **two programs**, and the old `herdr` CLI is a third, separate one:
+Herdr desktop is **two programs**:
 
 | Program           | Job                                                             | Manual (live)                             | Offline copy                                                         |
 | ----------------- | --------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------- |
 | `hc` (herdr-core) | runs terminals and agents, keeps them alive, messages and waits | `hc --skill`, `hc <cmd> --help`           | `docs-corpus/herdr-desktop/hc-skill.md`, `help-hc.md`                |
 | `herdr-app`       | the window: spaces, tabs, panes, layouts, mods                  | `herdr-app --skill`, `herdr-app commands` | `herdr-app-skill.md`, `herdr-app-commands.md`, `installed-AGENTS.md` |
-| `herdr` (old TUI) | its own server, `~/.config/herdr`, plugins                      | `herdr --help`                            | `docs-corpus/herdr/`                                                 |
 
-They do not share sockets or state. Never give `herdr agent/pane/workspace ...` commands to the desktop or `hc ...` to the old CLI. If a flag is not in the offline copies, check the live `--help`; do not guess.
+If a flag is not in the offline copies, check the live `--help`; do not guess. If `HC_TERMINAL_ID` is not set (`env | grep '^HC_TERMINAL_'`), this shell is not inside a Herdr terminal: say so and ask before going on.
 
-## Which edition am I in?
+## Command map
 
-```sh
-env | grep -E '^(HC_TERMINAL_(SOCKET|ID)|HERDR_ENV|HERDR_PANE_ID)='
-```
-
-- `HC_TERMINAL_ID` set, no `HERDR_PANE_ID` → **this file**.
-- `HERDR_ENV=1` + `HERDR_PANE_ID` → `delegation/SKILL.md`.
-- Neither → ask which one the user runs; both can be installed at once.
-
-## Command map (old CLI → desktop)
-
-| Intent         | Old CLI / pi-herdr                                             | Desktop                                                                                                                                                                                                                                                                                     |
-| -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New seat       | `herdr_layout pane_split` / `tab_create` + `herdr_agent start` | `hc run --bg --name <slug> [--cwd D] <harness> <approval-flag> "<task>"`; the seat stays **hidden by default** (other placements: "Seat placement") |
-| Send prompt    | `herdr_agent prompt`                                           | first task inside `run`; later `hc send <t> "text"`                                                                                                                                                                                                                                         |
-| Wait           | `herdr_agent wait`                                             | `hc wait <t>`, `hc wait <t> --output X`, `hc wait --children all\|any` — never sleep or poll                                                                                                                                                                                                |
-| Read result    | `herdr_agent read` / herdr-convo                               | `hc read <t> --lines N`; ask for long answers in a file + `hc send $HC_TERMINAL_ID <path>`                                                                                                                                                                                                  |
-| Interrupt      | send keys                                                      | `hc interrupt <t>` (stops the turn, not the process)                                                                                                                                                                                                                                        |
-| Press keys     | `send_keys`                                                    | `hc keys <t> down enter`                                                                                                                                                                                                                                                                    |
-| List           | `herdr_agent list`                                             | `hc ls` (all live work, including the user's) and `herdr-app ls` (window tree)                                                                                                                                                                                                              |
-| Close          | `herdr_pane close`                                             | `hc kill <t>; hc rm <t>` (your own children only)                                                                                                                                                                                                                                           |
-| Worktree       | `herdr worktree create`                                        | `git worktree add` + `hc run --cwd <wt>`; the shipped `worktree` mod does it from the window                                                                                                                                                                                                |
-| Remote         | `herdr --remote`                                               | `hc run --on <machine>`, `hc exec --on`, `hc file read\|write\|edit --on`                                                                                                                                                                                                                   |
-| Sidebar tokens | `pane report-metadata`                                         | none; use `hc label <t> k=v`                                                                                                                                                                                                                                                                |
-| Quota meters   | usagebar / agent-quota plugins                                 | no shipped mod (checked 2026-11-09); see `desktop-mods/SKILL.md`                                                                                                                                                                                                                            |
+| Intent         | Command |
+| -------------- | ------- |
+| New seat       | `hc run --bg --name <slug> [--cwd D] <harness> <approval-flag> "<task>"`; **hidden by default** (other placements: "Seat placement") |
+| Send prompt    | first task inside `run`; later `hc send <t> "text"` |
+| Wait           | `hc wait <t>`, `hc wait <t> --output X`, `hc wait --children all\|any` — never sleep or poll |
+| Read result    | `hc read <t> --lines N`; ask for long answers in a file + `hc send $HC_TERMINAL_ID <path>` |
+| Interrupt      | `hc interrupt <t>` (stops the turn, not the process) |
+| Press keys     | `hc keys <t> down enter` |
+| List           | `hc ls` (all live work, including the user's) and `herdr-app ls` (window tree) |
+| Close          | `hc kill <t>; hc rm <t>` (your own children only) |
+| Worktree       | `git worktree add` + `hc run --cwd <wt>`; the shipped `worktree` mod does it from the window |
+| Remote         | `hc run --on <machine>`, `hc exec --on`, `hc file read\|write\|edit --on` |
+| Labels         | `hc label <t> k=v` |
+| Quota meters   | no shipped mod (checked 2026-11-09); see `desktop-mods/SKILL.md` |
 
 ## §1 Delegation sequence
 
 Steps 1–2 are planning only: probing and template selection may run, but nothing launches yet. Before step 3 (`hc run`, `herdr-app do tab.new`, or a template launch), present delegation's Orchestration preflight and wait for explicit approval. Show the exact invocation that approval covers: for a direct launch, the full `hc run` command including harness, model/effort flags, approval flag, `--cwd`, `--on <machine>` if remote, placement (hidden unless stated, see "Seat placement"), name, and task text; for a template launch, the installed template's name plus its relevant `command:` line and seat customizations (provider/model, effort, posture). Changing any of those after approval means relaunch, i.e. re-approval. A request to delegate approves the work, not the seat plan.
 
-1. **Decide fleet, then seats**, using delegation §4.7 (fleet size → harness spread → model per seat → budget). That reasoning is edition-independent; read it there. Probe availability on this machine, never from memory.
+1. **Decide fleet, then seats**, using delegation §4.7 (fleet size → harness spread → model per seat → budget); read it there. Probe availability on this machine, never from memory.
 
 2. **Template first.** `hc templates` lists roles (`~/.config/herdr-core/templates/<name>.md`). If the directory is missing or empty, offer to install this skill's shipped seat templates (`desktop/templates/`: lean read-only + heavy working tiers). Preview with `bin/install-templates.sh --dry-run`; install only with the user's yes, never `--force` without per-file confirmation, and adjust provider/model/effort/posture in the installed copies, not the repo's. Use a fitting template when one exists.
 
@@ -69,11 +58,11 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
    hc run --bg --name <slug>-<harness> --cwd /repo <harness> <approval-flag> "<scope>. Read-only. No subagents. Report with hc send $HC_TERMINAL_ID when done or stuck; write long findings to a file and send the path."
    ```
    
-   - Name = `<task-slug>-<harness>` (ledger join key, as in the CLI edition).
+   - Name = `<task-slug>-<harness>` (ledger join key).
    - Always `--bg`; without it the agent's whole screen streams into your output.
    - The first task goes **in `run`**. A `send` to a booting agent can be dropped. For a plain launch: `hc run --bg --name x <agent>`, then `hc wait x`, then `hc send x "<task>"`.
    - For **template** launches, check `first_message.sent` in the reply (a plain `hc run --bg <agent> "<task>"` has no `first_message`: the text is the agent's own start argument, and the seat's `hc get` shows `status` instead). If false, the task was **not** delivered: `hc get <t>`, `hc read <t>`, clear any dialog, then send. Do not blindly resend.
-   - Never `-p` / `--print` / `exec` / piped modes (same absolute ban as delegation §1). Codex runs natively in hc; add `--no-daemon` only together with `--disable` feature flags, as `codex-lean` does (codex 0.173.0 accepts it; 0.154.0 rejected it). Codex approval flags come with it: `-s workspace-write -a never` (intermediate) or `--dangerously-bypass-approvals-and-sandbox` (yolo).
+   - Never `-p` / `--print` / `exec` / piped modes (absolute ban, delegation §1). Codex runs natively in hc; add `--no-daemon` only together with `--disable` feature flags, as `codex-lean` does (codex 0.173.0 accepts it; 0.154.0 rejected it). Codex approval flags come with it: `-s workspace-write -a never` (intermediate) or `--dangerously-bypass-approvals-and-sandbox` (yolo).
    - **Never launch a delegated harness bare — always pass an approval flag** (standing decision 2026-11-12: bare seats stalled at permission prompts while the primary sat in `hc wait`, wasting whole 180 s wait-timeouts). Pick from delegation §4.5 and confirm in the local `<harness> --help` — do not invent a flag. Intermediate default: `claude --permission-mode acceptEdits`, `gemini --approval-mode auto_edit`, `codex -s workspace-write -a never`, `copilot --allow-all-tools`, `agy --dangerously-skip-permissions`, `pi`/`opencode` nothing.
    - **Go full yolo when the seat will be waited on and nobody services its prompts** — `hc wait` (especially `--children all` in step 4) makes every blocked seat cost a 180 s check-in, indefinitely, and §3 recovery presumes a person to ask. Yolo flags: `claude --permission-mode bypassPermissions`, `codex --dangerously-bypass-approvals-and-sandbox`, `gemini -y`/`--approval-mode yolo`, `copilot --yolo`/`--allow-all`, `agy --dangerously-skip-permissions`. Limits (mirror delegation §4.5): never yolo anything touching secrets, credentials or privileged entry (§3); keep to repos/dirs the task owns; say in one chat line which flag each seat got. Flags cannot change mid-session — the fix is `hc kill; hc rm` + relaunch with the flag. A watched interactive seat the person is steering may keep the intermediate default.
    - For **template** launches, the approval flag belongs in the template's `command` frontmatter (it also holds the model), not on the `hc run` line — flags after a template name are the task.
@@ -122,28 +111,29 @@ Steps 1–2 are planning only: probing and template selection may run, but nothi
 | Seat gone after reboot/crash                                                                   | lost program                                                                                                                                           | `keep` recovery gives a shell in the last folder and never reruns the task; mark `lost`, re-dispatch only with approval                                                                                                                                                                                                                                                                                             |
 | `tab.new --argv '["claude"]'` tab dies at once, exit 127, `Error reading script file 'claude'` | the app launches argv through `$SHELL -ic '"$@"'`, and a `~/.bashrc` line `exec fish "$@"` (guard missing for `bash -c`) turns it into `fish claude …` | tested 2026-11-09; fixed on the author's machine by adding `-z $BASH_EXECUTION_STRING` to that `if`, after which `tab.new --argv` ran. If it recurs elsewhere, workaround: `herdr-app do tab.new --name X --folder D` (plain shell), then `hc send <t> "claude \"\$(cat task.txt)\""`. Root fix is the user's: skip the `exec fish` when `$BASH_EXECUTION_STRING` is set. Do not edit their shell rc without asking |
 | Exit codes 3/7/9/10/11                                                                         | not_found / needs_target / blocked / status_mismatch / finished                                                                                        | error JSON is on stderr: `{error:{kind,message,hint}}`                                                                                                                                                                                                                                                                                                                                                              |
+| First prompt returns an API/auth error (e.g. `Unauthorized`) | provider listed but not usable: model listing ≠ model usable | read to confirm, treat that harness/provider as unavailable, take the next candidate (delegation §4.6 step 3); do not retry the same one |
 | `done` but wrong output                                                                        | false settlement                                                                                                                                       | re-prompt "continue", require the completion signal                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## §3 Privileged and secret entry
 
-Same rules as delegation §5: never send, pipe, or paste a secret; never run it in your own terminal.
+Rules: delegation §5 — never send, pipe, or paste a secret; never run it in your own terminal.
 
 1. `hc run --bg --name priv -- sh -c '<privileged command>'` (hidden) and label it into a visible tab, or open it with `herdr-app do tab.new --name "sudo: <what>"` and let the user run it there.
 2. Tell the user which tab/terminal to open and that they type the password into it (`hc attach priv`; Ctrl+\ detaches).
 3. `hc wait priv` for exit (race-free), then `hc read priv`. Use `--output X` only when the wait starts before X can print: it matches output printed **after** the wait begins.
 4. Keep it until follow-ups are done (sudo caching is per tty), then `hc kill`/`hc rm`.
 
-*Status: live-tested 2026-11-09 (hc 0.1.18): a hidden claude seat via `hc run --bg --name … --cwd <scratch> claude "<task>"` reached `status: done`, `hc read` showed the exact completion signal, `kill` + `rm` removed it; `wait --output X` times out when X printed before the wait began and returns `reason: output` when the wait started first. A fresh claude session in a new tab then picked this edition from the router, loaded this sub-skill and ran the hc delegation correctly (also 2026-11-09). The password-entry flow itself was not live-tested.*
+*Status: live-tested 2026-11-09 (hc 0.1.18): a hidden claude seat via `hc run --bg --name … --cwd <scratch> claude "<task>"` reached `status: done`, `hc read` showed the exact completion signal, `kill` + `rm` removed it; `wait --output X` times out when X printed before the wait began and returns `reason: output` when the wait started first. A fresh claude session in a new tab then picked this sub-skill from the router, loaded this sub-skill and ran the hc delegation correctly (also 2026-11-09). The password-entry flow itself was not live-tested.*
 
 ## §4 Ledger
 
-`bin/herdr-batch.py` works unchanged. Map fields: `pane_id` ← terminal address (`t7`, or `machine/t7`), `tab_id` ← the herdr-app tab id if shown (else empty), `session_id`/`convo_cursor` unused (no herdr-convo on desktop), `state` ← `pending|working|blocked|done|idle|lost|merged`. Resume after compaction: `hc ls`, match rows by name.
+Use `bin/herdr-batch.py` (delegation §1.6): `terminal` ← the `hc` address (`t7`, or `machine/t7`), `state` ← `pending|working|blocked|done|idle|lost|merged`. Resume after compaction: `hc ls`, match rows by name.
 
-## §5 Brainstorm and goldfish review on desktop
+## §5 Brainstorm and goldfish review
 
 - **Goldfish review** (delegation §2.5): same rules; launch the seat with §1 above, read-only, from a template whose context-off coverage you checked in `templates/README.md`.
 
-- **Brainstorm** (`brainstorm/SKILL.md`): the round protocol is edition-independent. Replace its transport with §1 above (seats via `hc run --bg`, barrier via `hc wait --children all`). Read `brainstorm/` and this file together.
+- **Brainstorm** (`brainstorm/SKILL.md`): seats via §1 above (`hc run --bg`), barrier via `hc wait --children all`. Read `brainstorm/` and this file together.
 
 ## §6 Saved team
 

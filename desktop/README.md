@@ -1,10 +1,10 @@
 # herdr-lab-desktop
 
-**Skill name**: `herdr-lab-desktop` · **Version**: 0.39.1 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-desktop` · **Version**: 0.40.0 · **Type**: agent skill (workflow-only)
 
-Delegation, parallel batches, waiting, recovery and sudo/secret entry for the Herdr desktop app, using `hc` to run agents and `herdr-app` to arrange the window. Includes the old-CLI-to-desktop command map and how brainstorm transports onto `hc`.
+Delegation, parallel batches, waiting, recovery and sudo/secret entry for the Herdr desktop app, using `hc` to run agents and `herdr-app` to arrange the window. Includes the command map, saved agent teams and how brainstorm runs on `hc`.
 
-> This is a **sub-skill** of [herdr-lab](https://github.com/cheahhl814/herdr-lab). It has its own frontmatter and can be symlinked on its own. It targets the **Herdr desktop app** (`herdr-app` + `herdr-core`/`hc`), not the older `herdr` TUI CLI; those are covered by [`herdr-lab-delegation`](../delegation/README.md).
+> This is a **sub-skill** of [herdr-lab](https://github.com/cheahhl814/herdr-lab). It has its own frontmatter and can be symlinked on its own. Planning and verification rules are in [`herdr-lab-delegation`](../delegation/README.md).
 
 ## When it fires
 

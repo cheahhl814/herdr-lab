@@ -3,23 +3,21 @@
 
 One JSON file per delegation batch. One row per delegated agent. The ledger,
 not the calling agent's context, is the source of truth once a batch outgrows
-a single turn (context compaction, herdr restart, detach).
+a single turn (context compaction, detach).
 
 Standard library only (json, argparse, pathlib, datetime). Python >= 3.8.
 
 Row fields:
-  agent_name    join key — must match the herdr_agent start name (§1 step 3)
+  agent_name    join key — must match the hc seat name (§1 step 3)
   task          one-line task description
   tier          §4.6 task tier: T0 | T1 | T2 | T3
   harness       agent kind (claude, codex, opencode, pi, ...)
   model         the model actually selected for this seat (§4.7 per-seat
                 assignment) — provider-qualified when it matters
                 (e.g. "claude:opus", "ollama:qwen3-coder:30b")
-  tab_id        herdr tab hosting the agent's root pane
-  pane_id       herdr pane the agent runs in
-  worktree      worktree path/workspace if §1 isolation applied one
-  session_id    from `herdr-convo locate <pane>` (claude/codex/opencode/pi)
-  convo_cursor  last-seen herdr-convo read cursor
+  terminal      hc terminal address (t7, or machine/t7)
+  worktree      worktree path if §1 isolation applied one
+  session_id    harness session ID, if saved
   state         pending | working | blocked | done | idle | lost | merged
   verified      §2 output check passed (bool)
   round         brainstorming sub-skill: last completed round (r0/r1/r2/synthesis)
@@ -46,11 +44,8 @@ Examples:
   python3 bin/herdr-batch.py new --dir .herdr-batch
   python3 bin/herdr-batch.py set .herdr-batch/<id>.json --agent refactor-tests \
       --field task="port test suite" --field tier=T1 --field harness=claude \
-      --field tab_id=w13:t2 --field pane_id=w13:p9 \
+      --field terminal=t7 \
       --field worktree=../repo-wt-refactor-tests --field state=working
-  # after herdr-convo locate:
-  python3 bin/herdr-batch.py set .herdr-batch/<id>.json --agent refactor-tests \
-      --field session_id=abc123 --field convo_cursor=42
   python3 bin/herdr-batch.py show .herdr-batch/<id>.json --md   # relay table
 """
 
@@ -65,11 +60,9 @@ FIELDS = (
     "tier",
     "harness",
     "model",
-    "tab_id",
-    "pane_id",
+    "terminal",
     "worktree",
     "session_id",
-    "convo_cursor",
     "state",
     "round",
 )
@@ -156,7 +149,7 @@ def cmd_show(args) -> None:
     data = _load(pathlib.Path(args.file).expanduser())
     rows = sorted(data["rows"].values(), key=lambda r: r["agent_name"])
     cols = ["agent_name", "harness", "model", "tier", "round", "state", "verified",
-            "pane_id", "tab_id", "worktree", "convo_cursor", "task"]
+            "terminal", "worktree", "task"]
     if args.md:
         print("| " + " | ".join(cols) + " |")
         print("|" + "|".join([" --- "] * len(cols)) + "|")
@@ -180,7 +173,7 @@ def cmd_todo(args) -> None:
         return
     for row in sorted(open_rows, key=lambda r: r["agent_name"]):
         print(f"{row['agent_name']}: state={row.get('state', 'pending')} "
-              f"pane={row.get('pane_id', '?')} task={row.get('task', '?')}")
+              f"terminal={row.get('terminal', '?')} task={row.get('task', '?')}")
 
 
 def main() -> None:

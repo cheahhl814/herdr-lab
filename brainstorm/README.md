@@ -1,12 +1,12 @@
 # herdr-lab-brainstorm
 
-**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.39.1 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.40.0 · **Type**: agent skill (workflow-only)
 
-The brainstorming mode of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: bidirectional multi-agent critique rounds over [herdr](https://github.com/ogulcancelik/herdr) panes — not a one-shot opinion poll. Agents take independent positions, critique each other's arguments in an anonymized relay, and the group converges on a decision with the losing argument preserved.
+The brainstorming mode of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: bidirectional multi-agent critique rounds in the Herdr desktop app — not a one-shot opinion poll. Agents take independent positions, critique each other's arguments in an anonymized relay, and the group converges on a decision with the losing argument preserved.
 
 > This is a **sub-skill**. It has its own frontmatter, its own trigger set, and can be symlinked on its own — it does not need the `herdr-lab` router to be loaded. The router is a thin dispatcher; the workflow lives here.
 
-**Workflow-only** — `herdr_layout` / `herdr_pane` / `herdr_agent` tool schemas are the source of truth for parameters. This skill orders calls, defines the round protocol, and lists anti-patterns; it never restates tool parameters and never invents a CLI flag missing from `docs-corpus/` or the live `--help`.
+**Workflow-only** — this skill defines the round protocol and lists anti-patterns; it never invents a CLI flag missing from `docs-corpus/` or the live `--help`.
 
 ## When it fires
 
@@ -41,7 +41,7 @@ Plain "ask another agent X" with **no** exchange signal is *not* this skill — 
 
 The failure mode is agents converging on the first answer they see (arXiv 2502.19130). The countermeasures are structural, not advisory:
 
-- **Seat isolation** — seats never see each other's panes; the orchestrator is the only channel.
+- **Seat isolation** — seats never see each other's terminals; the orchestrator is the only channel.
 - **You are a participant** — your own R0 draft is written first, so you cannot anchor on a seat.
 - **The orchestrator never votes** — it both debates and would tally.
 - **Fields as written** — you strip names and shuffle; you never pick, paraphrase, or rank a "strongest" argument.
@@ -69,16 +69,16 @@ mkdir -p ~/.pi/agent/skills
 ln -sf "$(pwd)/herdr-lab/brainstorm" ~/.pi/agent/skills/herdr-lab-brainstorm
 ```
 
-If your harness reads `~/.agents/skills/` instead, symlink there instead — same link, same name. The router (`herdr-lab`) and the sibling (`herdr-lab-delegation`) are separate links; each works alone.
+If your harness reads `~/.agents/skills/` instead, symlink there instead — same link, same name. Link `herdr-lab-delegation` and `herdr-lab-desktop` too.
 
-**Requires**: `herdr >= 0.8.0`, the `pi-herdr` plugin installed and active (`HERDR_PANE_ID` set), `HERDR_ENV=1`, and the `herdr-lab-delegation` conventions (this protocol reads "delegation §N" for topology, verification, recovery, the ledger, and seat tiers).
+**Requires**: the Herdr desktop app (`hc`, `herdr-app`), the `herdr-lab-delegation` conventions ("delegation §N" for fleet, verification, ledger and seat tiers) and `herdr-lab-desktop` for transport.
 
 ## Layout
 
 ```text
 brainstorm/
 ├── SKILL.md             # this sub-skill — the whole protocol
-├── docs-corpus -> ../docs-corpus   # shared: herdr captures and docs
+├── docs-corpus -> ../docs-corpus   # shared: desktop captures and docs
 └── bin -> ../bin                   # shared: herdr-batch.py, herdr-capabilities.py
 ```
 
@@ -86,7 +86,7 @@ brainstorm/
 
 ## Hard guarantees
 
-- **Workflow-only, no tool redefinition** — tool parameters are never restated here; a drift rule at the bottom of SKILL.md deletes any section that starts doing so.
+- **Workflow-only** — a drift rule at the bottom of SKILL.md deletes any section that starts restating tool parameters.
 - **Orchestrator never votes** — a decision needs ≥3 active seats and a stated sub-mode from R0.
 - **Rounds are barriers** — no partial relay, no forced extra rounds.
 - **Dissent is reported** — synthesis always names the strongest losing argument.

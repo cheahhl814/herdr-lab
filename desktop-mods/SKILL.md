@@ -1,12 +1,12 @@
 ---
 name: herdr-lab-desktop-mods
-description: herdr-lab desktop mods and layouts — change the Herdr desktop app's own interface (herdr-app) by editing files under ~/.config/herdr-app, such as writing or cloning a mod (gpui-kit JavaScript panel), clone a layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or port an old herdr-CLI plugin idea (usage/quota meters, status widgets) to a mod. Enforces the check → status → shot verification loop and the clone-before-edit rule. Use when the user asks to customize, restyle or extend the Herdr app window; not for delegating agents (herdr-lab-desktop).
-version: 0.39.1
+description: herdr-lab desktop mods and layouts — change the Herdr desktop app's own interface (herdr-app) by editing files under ~/.config/herdr-app, such as writing or cloning a mod (gpui-kit JavaScript panel), clone a layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or build usage/quota meters and status widgets as mods. Enforces the check → status → shot verification loop and the clone-before-edit rule. Use when the user asks to customize, restyle or extend the Herdr app window; not for delegating agents (herdr-lab-desktop).
+version: 0.40.0
 updated: "2026-12-06"
 triggers:
   - customize / restyle / extend the Herdr desktop app
   - write, clone, check or install a herdr-app mod or layout
-  - port a herdr CLI plugin (usagebar, agent-quota) to the desktop app
+  - add a usage, quota or context meter to the desktop app
 requires:
   - herdr-app >= 0.1.13 with a running window (for status and shot)
   - ~/.config/herdr-app/AGENTS.md and herdr.d.ts (the app rewrites them on every start; they are the truth)
@@ -53,11 +53,11 @@ The app's whole interface is files in `~/.config/herdr-app` (`HERDR_APP_HOME` ov
 - Merge a mod's `keys.json`; ask before replacing a key the user already uses.
 - `herdr-app check` each mod; for a layout, `layout.switch {name}`. `ctrl-shift-l` switches back; deleting the files removes it.
 
-## Porting an old CLI plugin (usagebar / agent-quota)
+## Usage and context meters
 
-Checked 2026-11-09: no shipped desktop mod shows provider quota or context meters; the desktop does not load `~/.config/herdr/plugins` (manifests, `[[startup]]`, `[[events]]`, `herdr server reload-config` do not exist there). A port is a **new mod**:
+Checked 2026-11-09: no shipped desktop mod shows provider quota or context meters. Building one is a **new mod**:
 
-- Data source: reuse what the old plugin already caches (its Go binary or cache files) and read it with `exec`/`readTextFile`, or call the provider API with `fetch`. Do not reimplement parsing the old plugin already does.
+- Data source: reuse a cache some other tool already writes (`exec`/`readTextFile`), or call the provider API with `fetch`.
 - Placement: a clone of `workspace-status` (status bar) or the `pane` header mod (per-pane meter). Per-agent identity comes from `agents()`/`panes()`; match meters to terminals by `terminal` address.
 - Poll gently (`cx.timer.every` ≥ 30 s for quota); never poll live Herdr data, `render` already re-runs on it.
 - Before building, search herdr.dev/gallery (`?type=mods`) and the `herdr-mod` GitHub topic for an existing one, then follow the install rules above.

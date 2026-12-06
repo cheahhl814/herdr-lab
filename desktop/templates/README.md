@@ -1,6 +1,6 @@
 # Seat templates (`herdr-core` / `hc`)
 
-Ready-made seat definitions for the Herdr **desktop** edition
+Ready-made seat definitions for the Herdr **desktop** app
 (`hc run --bg --name <seat> <template> "<task>"`), in two tiers:
 
 - **Lean, read-only** — T0/T3 work: search, review, summarize, verify. Minimal context
