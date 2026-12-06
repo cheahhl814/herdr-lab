@@ -16,7 +16,7 @@ is installed.
 ## Install
 
 ```sh
-# from the repo root (or via the bin/ symlink inside desktop/)
+# from the repo root
 bin/install-templates.sh              # installs all (lean + heavy), skips existing files
 bin/install-templates.sh --dry-run    # show what would happen, change nothing
 bin/install-templates.sh --only pi-lean,claude-heavy
@@ -82,7 +82,7 @@ end with a changed-paths + verification report for `hc read`.
 ## Verified against
 
 Flags were checked against local `--help` captures (2026-09-02; pi 2026-09-02, opencode 2026-11-06;
-`--no-mcp` confirmed by user 2026-11-17) and `docs-corpus/herdr-desktop/hc-skill.md`. They go stale:
+`--no-mcp` confirmed by user 2026-11-17) and `../../docs-corpus/herdr-desktop/hc-skill.md`. They go stale:
 if a seat misbehaves after a harness upgrade, diff against a fresh `--help` before blaming the model.
 
 Rechecked 2026-12-03 against local `--help` (and `codex features list`): codex 0.173.0, copilot 1.0.109, agy 1.5.23, opencode 2.4.4 (rejects `--pure`). The `OPENCODE_DISABLE_*` and Gemini effects rest on vendor docs.

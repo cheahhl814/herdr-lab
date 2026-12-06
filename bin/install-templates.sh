@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-templates.sh — copy the desktop lean-seat templates from this repo into
+# install-templates.sh — copy the delegation seat templates from this repo into
 # ~/.config/herdr-core/templates/ (the only directory `hc` reads).
 #
 # Never overwrites an existing template unless --force is given.
@@ -8,7 +8,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-src="$root/desktop/templates"
+src="$root/delegation/templates"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-core/templates"
 
 dry_run=0
@@ -92,7 +92,7 @@ done
 
 echo
 echo "installed=$installed overwritten=$overwritten skipped=$skipped (dest: $dest)"
-echo "Edit installed copies for your provider/model; see desktop/templates/README.md."
+echo "Edit installed copies for your provider/model; see delegation/templates/README.md."
 
 if [ "$dry_run" = 0 ] && command -v hc >/dev/null 2>&1; then
   echo

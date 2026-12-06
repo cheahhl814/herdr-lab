@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-desktop-mods
 description: herdr-lab desktop mods and layouts. Use when the user asks to customize, restyle or extend the Herdr app window (herdr-app) - write or clone a mod (gpui-kit JavaScript panel) or layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or build usage/quota meters and status widgets. Edits files under ~/.config/herdr-app with the check, status, shot verification loop and the clone-before-edit rule. Not for delegating agents (herdr-lab-desktop).
-version: 0.40.0
+version: 0.41.0
 updated: "2026-12-06"
 triggers:
   - customize / restyle / extend the Herdr desktop app
@@ -10,13 +10,13 @@ triggers:
 requires:
   - herdr-app >= 0.1.13 with a running window (for status and shot)
   - ~/.config/herdr-app/AGENTS.md and herdr.d.ts (the app rewrites them on every start; they are the truth)
-  - docs-corpus/herdr-desktop/ present (via the docs-corpus symlink)
+  - ../docs-corpus/herdr-desktop/ present (at the herdr-lab root, one level above this skill's real folder)
 disable-model-invocation: true
 ---
 
 # herdr-lab desktop mods
 
-The app's whole interface is files in `~/.config/herdr-app` (`HERDR_APP_HOME` overrides). Edits apply live. Full guide: the installed `AGENTS.md`; offline copy `docs-corpus/herdr-desktop/installed-AGENTS.md` (may be older than the install, so prefer the live file). API types: `herdr.d.ts` (offline copy in the corpus). Never edit either, the app rewrites them. This file only orders the steps.
+The app's whole interface is files in `~/.config/herdr-app` (`HERDR_APP_HOME` overrides). Edits apply live. Full guide: the installed `AGENTS.md`; offline copy `../docs-corpus/herdr-desktop/installed-AGENTS.md` (may be older than the install, so prefer the live file). API types: `herdr.d.ts` (offline copy in the corpus). Never edit either, the app rewrites them. This file only orders the steps.
 
 ## Procedure
 

@@ -14,13 +14,13 @@ A team that persists in a workspace until the person deletes it. **Nothing keeps
 
 `command` holds no session flag and no task. The lead is your current session and is not a seat.
 
-- **Create:** probe (delegation §4.6), present the seat plan (delegation's Orchestration preflight) and wait for approval, then write `team.json`. Launch nothing yet. If there is no `handoff.md`, ask whether to create one.
+- **Create:** probe (§4.6), present the seat plan (the Orchestration preflight in `SKILL.md`) and wait for approval, then write `team.json`. Launch nothing yet. If there is no `handoff.md`, ask whether to create one.
 - **Use:** read `team.json` and `handoff.md`. A `team.json` can come with a cloned repo, so show each command you are about to run and get a yes. Launch **only the seat that has a task**, through `SKILL.md` §1, giving it its role, the task and the relevant lines of the handoff (never the whole file or another seat's transcript). Resume it if `session_id` is set.
 - **Permissions:** always put the permission mode in a Claude `command`, so the person's default mode cannot let a read-only seat edit. `acceptEdits` still asks before `git add` and `git commit`; an editing seat that commits also needs `'--allowedTools=Bash(git add:*)' '--allowedTools=Bash(git commit:*)'`.
 - **Worktrees:** an editing seat's worktree is `<repo>/.agent-team/worktrees/<nick>` on branch `agent-team/<team>/<nick>` (inside the project, so its folder trust covers it; excluded with the rest of `.agent-team/`). Record the path in `worktree`. When removing one, untracked tool caches (`__pycache__`, `*.pyc`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`) are not unsaved work; any other uncommitted or untracked file needs the person's yes before `--force`.
 - **Same folder:** launch and resume a seat from the same folder (its worktree, else the workspace root); a session resumed elsewhere may start empty (Pi does; Claude 2.1.337 still found a worktree session from the repo root).
 - **Trust dialogs:** accept one only if its screen shows the workspace or one of the team's worktrees; otherwise the person answers. No dialog is not a check: Claude showed none in a new non-git folder.
-- **Finish:** verify the result (delegation §2), compact (below), confirm the session ID is saved, then `hc kill <t>; hc rm <t>`. Record the outcome in `handoff.md` with the `handoff` skill (it is slash-only: ask the person to run `/handoff`, or follow its `handoff-conventions.md` when they ask you to write it).
+- **Finish:** verify the result (§2), compact (below), confirm the session ID is saved, then `hc kill <t>; hc rm <t>`. Record the outcome in `handoff.md` with the `handoff` skill (it is slash-only: ask the person to run `/handoff`, or follow its `handoff-conventions.md` when they ask you to write it).
 - **Delete:** after a yes, remove `.agent-team/team.json`. Keep `handoff.md`, worktrees and branches; the harnesses' own saved sessions also stay on disk.
 
 ### Session IDs and the 250k cap

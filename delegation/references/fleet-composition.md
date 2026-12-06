@@ -25,7 +25,7 @@
 | Brainstorm — convergent factual check | 2–3 | Evidence-checked, no counting — more seats do not add evidence. |
 | Brainstorm — synthesis / draft | 2–4 | Each seat contributes a section; past 4 the merge cost exceeds the gain. |
 
-**Hard cap: 5 seats.** Beyond that, the user must ask. Every extra seat costs a quota window, a ledger row, and a round-barrier participant, and it dilutes the relay rather than sharpening it. **Ledger-enforced (v0.34.0):** `bin/herdr-batch.py set` refuses a new row that would exceed 5 concurrent seats (active = not merged/lost); at the §4.7.6 gate after the user approves, re-run `set` with `--user-approved` — the ledger records the exception (`cap_exception_utc`). Merged/lost rows free their seat, so sequential waves are unaffected.
+**Hard cap: 5 seats.** Beyond that, the user must ask. Every extra seat costs a quota window, a ledger row, and a round-barrier participant, and it dilutes the relay rather than sharpening it. **Ledger-enforced (v0.34.0):** `../bin/herdr-batch.py set` refuses a new row that would exceed 5 concurrent seats (active = not merged/lost); at the §4.7.6 gate after the user approves, re-run `set` with `--user-approved` — the ledger records the exception (`cap_exception_utc`). Merged/lost rows free their seat, so sequential waves are unaffected.
 
 **Anti-patterns**: padding the fleet to look thorough; running 2 seats when the user asked for one opinion (that is the one-shot of §1, not a fleet); treating a brainstorm's "≥3 seats" voting rule as a target to overshoot.
 
@@ -37,7 +37,7 @@
 - **Cross-check seats** (delegation, same task, independent check): use a different family where available; if none is, say so in the plan.
 - **Brainstorm / critique seats**: spread across **distinct harnesses AND distinct model families**. Same-model seats share blind spots; three seats on one model are three samples of one prior, not three opinions. Target: `min(seats, usable harnesses)` distinct harnesses, and never two seats on the same model family while a distinct family is available.
 - **The orchestrator counts as a seat.** You (the orchestrator) write your own R0 draft, so your model family is part of the fleet's prior. A 3-seat brainstorm where you are also Claude is one prior sampled three times. Include your own family in the diversity count — if every seat matches you, spread the seats or tell the user the brainstorm has a single prior.
-- **Availability is not guaranteed, and only a local probe can say**: run the §4.6 step-2 probe (`bin/herdr-capabilities.py`) or its manual steps. If only one harness is usable, say so plainly and offer to shrink the fleet — a 3-seat single-model brainstorm is a weak brainstorm — rather than silently padding.
+- **Availability is not guaranteed, and only a local probe can say**: run the §4.6 step-2 probe (`../bin/herdr-capabilities.py`) or its manual steps. If only one harness is usable, say so plainly and offer to shrink the fleet — a 3-seat single-model brainstorm is a weak brainstorm — rather than silently padding.
 - **For long or unattended batches prefer seats that report status** (`hc get` shows `status`); a seat with no status cannot be waited on reliably.
 - One harness per seat: never drive the same harness from two seats expecting independent state.
 

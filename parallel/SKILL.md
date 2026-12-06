@@ -1,7 +1,7 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents in the Herdr desktop app. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Fans one task out to 2-5 seats doing the same shape of work behind one barrier, then merges and verifies. Not for critique rounds (herdr-lab-brainstorm) or heterogeneous deep tasks (herdr-lab-delegation). Picks per-seat tier and effort, enforces independence preconditions and shared-quota math, and uses lean seat templates for read-only seats.
-version: 0.40.0
+version: 0.41.0
 updated: "2026-12-06"
 triggers:
   - parallel subagents / parallel seats / parallel workers
@@ -10,13 +10,13 @@ triggers:
   - run these checks/searches/edits in parallel
 requires:
   - herdr-lab-delegation conventions available (reads its §1-§5 for seats, waiting, verification, recovery, fleet sizing)
-  - Herdr desktop app (HC_TERMINAL_ID set) and herdr-lab-desktop for launch mechanics
+  - Herdr desktop app (HC_TERMINAL_ID set)
 disable-model-invocation: true
 ---
 
 # herdr-lab parallel subagents
 
-> Launch (`hc run --bg`), hidden-by-default placement and `hc` wait/read follow `desktop/SKILL.md` §1; planning and verification rules follow `delegation/SKILL.md`.
+> Launch (`hc run --bg`), hidden-by-default placement, wait/read, planning and verification rules follow `delegation/SKILL.md`.
 
 Fan **one task** out to **N seats that all do the same kind of work** — a batch of independent subtasks — behind a single barrier, then merge. This is the middle mode: `delegation` gives each seat a *different* deep task, `brainstorm` makes seats *critique each other*; parallel does neither. Seats never see each other's output.
 
@@ -53,17 +53,17 @@ Notes:
 
 ## Launch
 
-Follow `desktop/SKILL.md` §1, with extra discipline:
+Follow `delegation/SKILL.md` §1, with extra discipline:
 
 1. **Approval first:** run delegation's Orchestration preflight (one approval per fleet; its re-ask rules apply) and wait for the user's go-ahead before any seat starts.
 2. **Then the fleet plan line** (delegation §4.7.7), one line per seat: role, tier, harness, model, subtask, acceptance check. No plan → no seats.
 3. Name seats `<batch-slug>-<n>-<harness>` (ledger join key).
 4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. Exception: for costly or hard-to-verify batches, stage it (delegation §1 step 4): launch one trial seat, verify it, then launch the rest, since one bad shared brief is copied N times. A merge seat is not part of this launch (see "Barrier, verify, merge").
-5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5, desktop §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
-6. Seats are hidden by default (desktop "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
-7. Register every seat in the ledger (`bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
+5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5, delegation §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
+6. Seats are hidden by default (`delegation/references/hc.md`, "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
+7. Register every seat in the ledger (`../bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
-**Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `desktop/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `desktop/templates/README.md`.
+**Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `delegation/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `desktop/templates/README.md`.
 
 ## Barrier, verify, merge
 
@@ -75,7 +75,7 @@ Follow `desktop/SKILL.md` §1, with extra discipline:
 
 ## Failure handling
 
-- A seat stalls or blocks: one recovery attempt (desktop §2) or one re-dispatch with a narrower scope. Still stuck → mark that subtask **unfinished** and continue the merge of the rest.
+- A seat stalls or blocks: one recovery attempt (delegation §3) or one re-dispatch with a narrower scope. Still stuck → mark that subtask **unfinished** and continue the merge of the rest.
 - Never silently drop a seat. The final report lists every planned subtask as done / unfinished.
 - ≥⅓ of seats failing the same way means the decomposition was wrong, not the seats — stop, summarize, re-plan with the user.
 - A seat that strays out of scope: interrupt, salvage what is usable, report the rest.
@@ -91,5 +91,5 @@ Follow `desktop/SKILL.md` §1, with extra discipline:
 ## See also
 
 - `delegation/SKILL.md` §1 (seats), §2 (verification), §4.5–§4.7 (flags, tiers, fleet), §1.6 (ledger)
-- `desktop/SKILL.md` (`hc` mechanics) and `desktop/templates/` (lean seats)
+- `delegation/templates/` (lean seats) and `delegation/references/hc.md` (command map, placement)
 - `brainstorm/SKILL.md` (when the seats should argue instead of work)

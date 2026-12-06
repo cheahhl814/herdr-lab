@@ -1,5 +1,10 @@
 # Changelog
 
+### v0.41.0 (2026-12-06)
+
+- Removed the `bin` and `docs-corpus` symlinks from the five sub-skill folders. Sub-skills now reach the shared root copies as `../bin/` and `../docs-corpus/`.
+- Breaking: merged the `desktop` sub-skill into `delegation` and removed `herdr-lab-desktop` (delete its install link). Section map: desktop §1 → §1, §2 → §3, §3 → §5, §4 → §1.6, §5 → §2.5, §6 → §6. Seat templates moved to `delegation/templates/`. The command map, launch details and seat placement are in `delegation/references/hc.md`; §4.6 moved to `references/preflight-tiers.md`.
+
 ### v0.40.0 (2026-12-06)
 
 - **Removed the old `herdr` TUI CLI edition.** Deleted `docs-corpus/herdr/` and all `herdr_layout` / `herdr_pane` / `herdr_agent`, pi-herdr, herdr-convo, zoetrope and agent-quota plugin material.

@@ -1,6 +1,6 @@
 ---
 name: opencode-lean
-description: Lean OpenCode seat (private server, no project config or Claude-compat files; global AGENTS.md, MCP and plugins still load). WARNING - OpenCode permissions are config-driven, not flag-driven; pair with a read-only agent in opencode.json or the seat can edit; see desktop/templates/README.md. Requires opencode on PATH.
+description: Lean OpenCode seat (private server, no project config or Claude-compat files; global AGENTS.md, MCP and plugins still load). WARNING - OpenCode permissions are config-driven, not flag-driven; pair with a read-only agent in opencode.json or the seat can edit; see delegation/templates/README.md. Requires opencode on PATH.
 command: env OPENCODE_DISABLE_CLAUDE_CODE=1 OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 OPENCODE_DISABLE_PROJECT_CONFIG=1 opencode --standalone
 ---
 

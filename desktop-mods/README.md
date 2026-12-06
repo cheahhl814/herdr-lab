@@ -1,6 +1,6 @@
 # herdr-lab-desktop-mods
 
-**Skill name**: `herdr-lab-desktop-mods` · **Version**: 0.40.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-desktop-mods` · **Version**: 0.41.0 · **Type**: agent skill (workflow-only)
 
 Customize the Herdr desktop app by editing files under `~/.config/herdr-app`: write or clone mods and layouts, install community ones, verify with `check` → `status` → `shot`, and build meters such as quota usage.
 
@@ -16,7 +16,7 @@ Customize the Herdr desktop app by editing files under `~/.config/herdr-app`: wr
 
 ## Sources
 
-Offline copies live in `docs-corpus/herdr-desktop/` (see its provenance table in [docs-corpus/README.md](../docs-corpus/README.md)). Live manuals: `hc --skill`, `herdr-app --skill`, `herdr-app commands`, the guide installed in `~/.config/herdr-app`.
+Offline copies live in `../docs-corpus/herdr-desktop/` (see its provenance table in [docs-corpus/README.md](../docs-corpus/README.md)). Live manuals: `hc --skill`, `herdr-app --skill`, `herdr-app commands`, the guide installed in `~/.config/herdr-app`.
 
 ## Install
 

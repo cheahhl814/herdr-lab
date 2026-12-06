@@ -1,12 +1,12 @@
 # herdr-lab-brainstorm
 
-**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.40.0 · **Type**: agent skill (workflow-only)
+**Skill name**: `herdr-lab-brainstorm` · **Version**: 0.41.0 · **Type**: agent skill (workflow-only)
 
 The brainstorming mode of the [herdr-lab](https://github.com/cheahhl814/herdr-lab) family: bidirectional multi-agent critique rounds in the Herdr desktop app — not a one-shot opinion poll. Agents take independent positions, critique each other's arguments in an anonymized relay, and the group converges on a decision with the losing argument preserved.
 
 > This is a **sub-skill**. It has its own frontmatter, its own trigger set, and can be symlinked on its own — it does not need the `herdr-lab` router to be loaded. The router is a thin dispatcher; the workflow lives here.
 
-**Workflow-only** — this skill defines the round protocol and lists anti-patterns; it never invents a CLI flag missing from `docs-corpus/` or the live `--help`.
+**Workflow-only** — this skill defines the round protocol and lists anti-patterns; it never invents a CLI flag missing from `../docs-corpus/` or the live `--help`.
 
 ## When it fires
 
@@ -54,8 +54,8 @@ The failure mode is agents converging on the first answer they see (arXiv 2502.1
 Seat lineup needs harnesses and models that exist *here*. Documentation says what a harness supports; it is a snapshot of another machine's CLIs. The probe answers availability locally:
 
 ```bash
-python3 bin/herdr-capabilities.py              # fleet table
-python3 bin/herdr-capabilities.py --json       # machine-readable
+python3 ../bin/herdr-capabilities.py              # fleet table
+python3 ../bin/herdr-capabilities.py --json       # machine-readable
 ```
 
 Two rules that depend on it: seats must sit on **distinct harnesses and distinct model families** (same-model seats share blind spots), and **the orchestrator's own model family counts as a seat's** — you write the R0 draft, so three seats that all match you are one prior sampled three times.
@@ -69,20 +69,18 @@ mkdir -p ~/.pi/agent/skills
 ln -sf "$(pwd)/herdr-lab/brainstorm" ~/.pi/agent/skills/herdr-lab-brainstorm
 ```
 
-If your harness reads `~/.agents/skills/` instead, symlink there instead — same link, same name. Link `herdr-lab-delegation` and `herdr-lab-desktop` too.
+If your harness reads `~/.agents/skills/` instead, symlink there instead — same link, same name. Link `herdr-lab-delegation` too.
 
-**Requires**: the Herdr desktop app (`hc`, `herdr-app`), the `herdr-lab-delegation` conventions ("delegation §N" for fleet, verification, ledger and seat tiers) and `herdr-lab-desktop` for transport.
+**Requires**: the Herdr desktop app (`hc`, `herdr-app`), and the `herdr-lab-delegation` conventions ("delegation §N" for fleet, launch, verification, ledger and seat tiers).
 
 ## Layout
 
 ```text
 brainstorm/
-├── SKILL.md             # this sub-skill — the whole protocol
-├── docs-corpus -> ../docs-corpus   # shared: desktop captures and docs
-└── bin -> ../bin                   # shared: herdr-batch.py, herdr-capabilities.py
+└── SKILL.md             # this sub-skill — the whole protocol
 ```
 
-`docs-corpus/` and `bin/` live once at the repo root; the relative symlinks keep every path inside this file resolving whether the sub-skill is loaded through the router or symlinked standalone.
+`docs-corpus/` and `bin/` live once at the repo root, one level above this folder (`../docs-corpus/`, `../bin/`).
 
 ## Hard guarantees
 
