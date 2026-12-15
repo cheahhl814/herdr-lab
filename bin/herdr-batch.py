@@ -43,7 +43,7 @@ explicitly asked; once the user approves, re-run `set` with
 their seat for the next wave.
 
 Subcommands:
-  new   [--dir DIR] [--mode delegation|parallel|brainstorm]
+  new   [--dir DIR] [--mode delegation|parallel|brainstorm|team] [--team TEAM_JSON]
                               create a ledger, print its path; the mode picks
                               the `plan` pane's diagram (default delegation)
   set   FILE --agent NAME [--field NAME=VALUE ...] [--verified BOOL]
@@ -121,14 +121,30 @@ def _save(path: pathlib.Path, data: dict) -> None:
     tmp.replace(path)  # atomic-ish write; a crash never truncates the ledger
 
 
+def _team_rows(team_file: str) -> dict:
+    """One idle row per seat of a saved team (delegation §6 team.json)."""
+    try:
+        seats = json.loads(pathlib.Path(team_file).expanduser().read_text())["seats"]
+        return {s["nick"]: {"agent_name": s["nick"], "role": s.get("role", ""), "harness": s.get("harness", ""),
+                            "worktree": s.get("worktree") or "", "session_id": s.get("session_id") or "",
+                            "state": "idle", "verified": False} for s in seats}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        sys.exit(f"error: {team_file} is not a saved team (.agent-team/team.json): {exc}")
+
+
 def cmd_new(args) -> None:
+    if args.team and args.mode != "team":
+        sys.exit("error: --team needs --mode team")
+    if args.mode == "team" and not args.team:
+        sys.exit("error: --mode team needs --team .agent-team/team.json")
     directory = pathlib.Path(args.dir).expanduser()
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = directory / f"batch-{stamp}.json"
     if path.exists():
         sys.exit(f"error: refusing to overwrite existing ledger {path}")
-    _save(path, {"batch_id": path.stem, "created": _now(), "mode": args.mode, "rows": {}})
+    _save(path, {"batch_id": path.stem, "created": _now(), "mode": args.mode,
+                 "rows": _team_rows(args.team) if args.team else {}})
     print(path)
 
 
@@ -250,8 +266,10 @@ def main() -> None:
     p_new = sub.add_parser("new", help="create a new batch ledger")
     p_new.add_argument("--dir", default=".herdr-batch")
     p_new.add_argument("--mode", default="delegation",
-                       choices=("delegation", "parallel", "brainstorm"),
+                       choices=("delegation", "parallel", "brainstorm", "team"),
                        help="which diagram the plan pane draws")
+    p_new.add_argument("--team", metavar="TEAM_JSON",
+                       help="--mode team: seed one idle row per seat of a saved team")
     p_new.set_defaults(func=cmd_new)
 
     p_set = sub.add_parser("set", help="create/update one agent row")

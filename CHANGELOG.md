@@ -1,5 +1,10 @@
 # Changelog
 
+### v0.44.0 (2026-12-15)
+
+- **Plan pane in every mode**: `parallel` and `brainstorm` now tell the lead to open the plan pane once per batch (it was only in delegation §1.6).
+- **Saved agent teams**: `herdr-batch.py new --mode team --team .agent-team/team.json` seeds one idle row per seat, and the pane draws a roster (idle seats dimmed as on call, running ones lit, "session saved" in the list). `delegation/references/saved-team.md` says when to open it and which fields to set on launch and finish.
+
 ### v0.43.0 (2026-12-15)
 
 - **Plan pane fix and screenshots**: `herdr-batch.py plan` no longer fails when the installed mod folder is a link to the repo copy (it skips the self-copy), and the README shows the pane in each mode, captured from live test runs.

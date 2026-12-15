@@ -70,6 +70,19 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(run("set", bl, "--agent", "old", "--field", "round=r1").stdout)["rounds"] == ["r0", "r1"]
     # role is free text and round-trips
     assert json.loads(run("set", bl, "--agent", "s", "--field", "role=juror").stdout)["role"] == "juror"
+    # a saved team seeds one idle row per seat; --team needs --mode team and the reverse
+    tj = os.path.join(tmp, "team.json")
+    open(tj, "w").write(json.dumps({"team": "t", "goal": "g", "seats": [
+        {"nick": "rev", "role": "Reviewer", "harness": "claude", "session_id": "abc"},
+        {"nick": "scout", "role": "Scout", "harness": "pi", "session_id": None}]}))
+    tl = subprocess.run([sys.executable, BIN, "new", "--dir", os.path.join(tmp, "t"), "--mode", "team", "--team", tj],
+                        capture_output=True, text=True, check=True).stdout.strip()
+    td = json.load(open(tl))
+    assert td["mode"] == "team" and sorted(td["rows"]) == ["rev", "scout"], td
+    assert td["rows"]["rev"]["state"] == "idle" and td["rows"]["rev"]["session_id"] == "abc"
+    for bad in (["--mode", "team"], ["--team", tj]):
+        r = subprocess.run([sys.executable, BIN, "new", "--dir", os.path.join(tmp, "t")] + bad, capture_output=True, text=True)
+        assert r.returncode and "Traceback" not in r.stderr, bad
     # plan with the mod already linked to the repo copy must not try to copy it onto itself
     home = os.path.join(tmp, "home")
     os.makedirs(os.path.join(home, "mods"))

@@ -1,7 +1,7 @@
 ---
 name: herdr-lab
 description: 'Use when the user mentions Herdr, delegates to another coding agent, runs parallel agents or batches, runs sudo or privileged commands in a managed terminal, brainstorms or debates with other agents, or customizes the Herdr desktop app. Router for the herdr-lab family: sends each intent to herdr-lab-delegation, -parallel, -brainstorm or -desktop-mods.'
-version: 0.43.0
+version: 0.44.0
 updated: "2026-12-15"
 triggers:
   - user mentions Herdr by name

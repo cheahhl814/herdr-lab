@@ -207,6 +207,12 @@ export default class BatchPlan extends View {
     return [timeline, h_flex().w_full().flex_none().justify_center().child(ring)];
   }
 
+  // A saved team: the roster, one card per seat. Idle seats are on call (dimmed), running ones light up.
+  team(rows, node, t) {
+    const all = Object.values(rows).sort((a, b) => a.agent_name.localeCompare(b.agent_name));
+    return [h_flex().w_full().flex_none().flex_wrap().justify_center().gap_x(10).gap_y(14).py(6).children(all.map((r) => node(r)))];
+  }
+
   render() {
     const t = theme();
     const root = v_flex().id("batch-plan").size_full().min_w(MIN_W).min_h(0).bg(t.background).text_color(t.foreground).text_size(12);
@@ -223,7 +229,7 @@ export default class BatchPlan extends View {
     const peek = (r) => (_e, _cx) => { if (live[r.terminal]) run("terminal.peek", { terminal: r.terminal }); };
 
     const node = (r) => v_flex().id(`n-${r.agent_name}`).w(132).items_center().gap(3).cursor_pointer().on_click(peek(r))
-      .when(st(r) === "pending", (x) => x.opacity(0.5))
+      .when(st(r) === "pending" || (this.data.mode === "team" && st(r) === "idle"), (x) => x.opacity(0.5))
       .child(this.avatar(r, st(r), live[r.terminal], t))
       .child(div().w(132).text_center().truncate().text_size(11).child(r.agent_name))
       .when(Boolean(r.role), (x) => x.child(div().max_w(132).truncate().px(7).rounded(8).bg(t.raised).border_1().border_color(t.border)
@@ -232,15 +238,18 @@ export default class BatchPlan extends View {
     const mode = this.data.mode ?? (all.some((r) => r.round) ? "brainstorm" : "delegation");
     const flow = mode === "brainstorm" ? this.brainstorm(rows, node, t)
       : mode === "parallel" ? this.parallel(rows, node, st, t)
+      : mode === "team" ? this.team(rows, node, t)
       : this.delegation(rows, node, t);
     const now = phase(all);
-    const summary = mode !== "brainstorm" ? `${done}/${all.length} verified`
+    const running = all.filter((r) => ["working", "blocked", "check"].includes(st(r))).length;
+    const summary = mode === "team" ? `${running} running · ${all.length} seats`
+      : mode !== "brainstorm" ? `${done}/${all.length} verified`
       : now >= PHASES.length ? "synthesis reported" : `${PHASES[now][1]} · ${PHASES[now][2]}`;
 
     const item = (r) => {
       const s = st(r), [glyph, key] = LOOK[s] ?? LOOK.pending;
       const waiting = s !== "pending" ? [] : names(r).filter((n) => !rows[n] || !isDone(rows[n])).map((n) => rows[n] ? n : `${n} (no such row)`);
-      const meta = [r.role, r.tier, r.model || r.harness, r.round && `${r.round}${excluded(r) ? "" : " done"}`, waiting.length ? `waits for ${waiting.join(", ")}` : s === "check" ? "awaiting check" : s]
+      const meta = [r.role, r.tier, r.model || r.harness, mode === "team" && (r.session_id ? "session saved" : "no session yet"), r.round && `${r.round}${excluded(r) ? "" : " done"}`, waiting.length ? `waits for ${waiting.join(", ")}` : s === "check" ? "awaiting check" : s]
         .filter(Boolean).join(" · ");
       return h_flex().id(`i-${r.agent_name}`).gap(8).px(8).py(5).rounded(6).flex_none().cursor_pointer()
         .hover((x) => x.bg(t.hover)).on_click(peek(r))
@@ -255,7 +264,7 @@ export default class BatchPlan extends View {
         .child(h_flex().gap(8)
           .child(div().flex_1().min_w(0).truncate().font_semibold().child(`${mode} · ${this.data.batch_id ?? "batch"}`))
           .child(div().flex_none().text_color(t.muted).child(summary)))
-        .when(mode !== "brainstorm", (x) => x.child(h_flex().w_full().h(6).gap(2).children(
+        .when(mode !== "brainstorm" && mode !== "team", (x) => x.child(h_flex().w_full().h(6).gap(2).children(
           all.map((r) => ({ r, s: st(r) })).sort((a, b) => (b.s === "done") - (a.s === "done")).map(({ s }) =>
             div().flex_1().h(6).rounded(3).bg(s === "pending" ? t.raised : t[LOOK[s]?.[1]] ?? t.raised)
               .when(s === "working", (x) => x.loop("opacity", { from: 0.35, to: 1, period: 1200 })))))))
