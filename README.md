@@ -16,6 +16,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 - [Why this skill exists](#why-this-skill-exists)
 - [Installation](#installation)
 - [Workflow phases](#workflow-phases)
+- [Plan pane](#plan-pane)
 - [Fleet composition (§4.7)](#fleet-composition-47)
 - [Repo layout](#repo-layout)
 - [Update check](#update-check)
@@ -79,6 +80,18 @@ The skill is a **router master + four sub-skills**. `SKILL.md` routes; the sub-s
 
 > [!TIP]
 > Every gated decision in §4-§4.7 surfaces back to the user via `ask_user_question` (Evidence + Recommend + Options) rather than auto-picking. This mirrors how Claude Code and OpenCode surface their permission prompts.
+
+## Plan pane
+
+`python3 bin/herdr-batch.py plan <ledger>` opens a live, read-only pane beside the terminal that follows a batch ledger. It draws one diagram per mode, and the seats show the harness icon, an optional `role` label and live status. The pane is animated (spinning rings, pulsing halos, dots moving along the arrows); the stills below were captured from real test runs on small toy tasks.
+
+| Delegation: waves follow `after` | Parallel: seats feed a verification barrier |
+|:--:|:--:|
+| ![Delegation pane: scout verified, builder working, reviewer waiting](mods/batch-plan/screenshots/delegation.png) | ![Parallel pane: barrier 2/3 with a merge seat waiting](mods/batch-plan/screenshots/parallel.png) |
+
+| Brainstorm: R1 cross-critique | Brainstorm: synthesis, R2 skipped |
+|:--:|:--:|
+| ![Brainstorm pane at R1 with three seats around the lead](mods/batch-plan/screenshots/brainstorm-r1.png) | ![Brainstorm pane at synthesis with R2 shown as skipped](mods/batch-plan/screenshots/brainstorm-synthesis.png) |
 
 ## Fleet composition (§4.7)
 
@@ -150,7 +163,7 @@ herdr-lab/
 │   └── README.md
 ├── docs-corpus/             # Shared offline snapshots of the desktop app
 ├── mods/
-│   └── batch-plan/          # live plan pane for a batch ledger, installed by `herdr-batch.py plan`
+│   └── batch-plan/          # live plan pane for a batch ledger, installed by `herdr-batch.py plan` (+ screenshots/)
 ├── bin/
 │   ├── herdr-batch.py       # §1.6 batch ledger (new/set/show/todo/plan)
 │   ├── herdr-capabilities.py # §4.6 local fleet probe (installed / models / routing check)
