@@ -207,17 +207,29 @@ export default class BatchPlan extends View {
     return [timeline, h_flex().w_full().flex_none().justify_center().child(ring)];
   }
 
-  // A saved team: the roster, one card per seat. Idle seats are on call (dimmed), running ones light up.
-  team(rows, node, t) {
+  // A saved team. The lead hands each seat its task; each seat records its result in handoff.md.
+  // Seats never talk to each other, so there are no seat-to-seat links. Idle seats are on call (dimmed).
+  team(rows, node, st, t) {
     const all = Object.values(rows).sort((a, b) => a.agent_name.localeCompare(b.agent_name));
-    return [h_flex().w_full().flex_none().flex_wrap().justify_center().gap_x(10).gap_y(14).py(6).children(all.map((r) => node(r)))];
+    const active = (r) => ["working", "blocked", "check"].includes(st(r));
+    return [
+      h_flex().w_full().flex_none().justify_center().child(v_flex().items_center().gap(3)
+        .child(div().size(40).rounded(20).bg(t.raised).border_2().border_color(all.some(active) ? t.accent : t.border)
+          .flex().items_center().justify_center().child("◆"))
+        .child(div().text_size(11).child("lead"))
+        .child(div().px(7).rounded(8).bg(t.raised).border_1().border_color(t.border).text_size(9.5).text_color(t.muted).child("you"))),
+      h_flex().w_full().flex_none().flex_wrap().justify_center().items_start().gap(6).children(all.map((r) =>
+        v_flex().items_center().child(this.link(active(r), st(r) === "working", t)).child(node(r)).child(this.link(active(r), false, t)))),
+      div().flex_none().px(8).py(5).mx(8).rounded(6).bg(t.raised).border_1().border_color(t.border)
+        .text_center().text_size(10.5).text_color(t.muted).whitespace_normal().child("handoff.md · shared project state"),
+    ];
   }
 
   render() {
     const t = theme();
     const root = v_flex().id("batch-plan").size_full().min_w(MIN_W).min_h(0).bg(t.background).text_color(t.foreground).text_size(12);
     const rows = this.data?.rows;
-    if (!rows) return div().id("bp-x").size_full().overflow_x_scrollbar().child(root.p(14).child(div().whitespace_normal().text_color(t.muted).child(this.err || "Loading…")));
+    if (!rows) return div().id("bp-x").size_full().overflow_x_hidden().child(root.p(14).child(div().whitespace_normal().text_color(t.muted).child(this.err || "Loading…")));
 
     const live = {};
     // Hidden seats are sub-agents: they are only in terminals(), not in agents().
@@ -238,7 +250,7 @@ export default class BatchPlan extends View {
     const mode = this.data.mode ?? (all.some((r) => r.round) ? "brainstorm" : "delegation");
     const flow = mode === "brainstorm" ? this.brainstorm(rows, node, t)
       : mode === "parallel" ? this.parallel(rows, node, st, t)
-      : mode === "team" ? this.team(rows, node, t)
+      : mode === "team" ? this.team(rows, node, st, t)
       : this.delegation(rows, node, t);
     const now = phase(all);
     const running = all.filter((r) => ["working", "blocked", "check"].includes(st(r))).length;
@@ -255,8 +267,8 @@ export default class BatchPlan extends View {
         .hover((x) => x.bg(t.hover)).on_click(peek(r))
         .child(div().flex_none().w(12).text_color(t[key] ?? t.dim).child(glyph))
         .child(v_flex().flex_1().min_w(0)
-          .child(div().truncate().child(`${r.agent_name}  ${r.task ?? ""}`))
-          .child(div().truncate().text_size(10.5).text_color(t.dim).child(meta)));
+          .child(div().whitespace_normal().child(`${r.agent_name}  ${r.task ?? ""}`))
+          .child(div().whitespace_normal().text_size(10.5).text_color(t.dim).child(meta)));
     };
 
     const body = root
@@ -273,6 +285,6 @@ export default class BatchPlan extends View {
         .child(div().flex_none().h(1).my(8).bg(t.border))
         .children(all.slice().sort((a, b) => a.agent_name.localeCompare(b.agent_name)).map(item)))
       .when(Boolean(this.err), (x) => x.child(div().flex_none().px(14).py(8).text_color(t.blocked).whitespace_normal().child(`⚠ ${this.err}`)));
-    return div().id("bp-x").size_full().overflow_x_scrollbar().child(body);
+    return div().id("bp-x").size_full().overflow_x_hidden().child(body);
   }
 }

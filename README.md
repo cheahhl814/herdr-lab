@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.44.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.44.1-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.44.0** (updated 2026-12-15). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams.
+> Current version: **v0.44.1** (updated 2026-12-15). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams.
 
 ## Contents
 
@@ -93,9 +93,9 @@ The skill is a **router master + four sub-skills**. `SKILL.md` routes; the sub-s
 |:--:|:--:|
 | ![Brainstorm pane at R1 with three seats around the lead](mods/batch-plan/screenshots/brainstorm-r1.png) | ![Brainstorm pane at synthesis with R2 shown as skipped](mods/batch-plan/screenshots/brainstorm-synthesis.png) |
 
-For a saved agent team (`delegation/references/saved-team.md`), `herdr-batch.py new --mode team --team .agent-team/team.json` seeds one idle row per seat and the pane shows the roster: seats with no task are dimmed as on call, and a launched seat lights up.
+For a saved agent team (`delegation/references/saved-team.md`), `herdr-batch.py new --mode team --team .agent-team/team.json` seeds one idle row per seat and the pane shows the team as it works: the lead hands each seat its task (arrow down), each seat records its result in `handoff.md` (arrow into the shared bar), seats with no task are dimmed as on call, and a launched seat lights up. Seats never talk to each other, so no links are drawn between them.
 
-![Team pane: three seats, the scout running, the other two on call](mods/batch-plan/screenshots/team.png)
+![Team pane: the lead feeds three seats, the scout running, all feeding the handoff.md bar](mods/batch-plan/screenshots/team.png)
 
 ## Fleet composition (§4.7)
 

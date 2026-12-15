@@ -1,5 +1,10 @@
 # Changelog
 
+### v0.44.1 (2026-12-15)
+
+- **Narrow panes**: the agent list wraps long task and detail lines instead of cutting them to one line, and the seats wrap onto more rows. The sideways-scroll wrapper behind the 340 px minimum was making the content as wide as its longest line, which stopped all wrapping; it is gone, so a pane narrower than 340 px now clips on the right instead of scrolling.
+- **Team diagram**: the lead sits above the seats with an arrow to each (the task, lit while a seat runs), and an arrow from each seat into a `handoff.md` bar (where results are recorded). No seat-to-seat links, because seats never talk to each other.
+
 ### v0.44.0 (2026-12-15)
 
 - **Plan pane in every mode**: `parallel` and `brainstorm` now tell the lead to open the plan pane once per batch (it was only in delegation §1.6).
