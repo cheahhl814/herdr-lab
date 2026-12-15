@@ -15,6 +15,10 @@ params.json
 handoff.md
 handoff-archive.md
 
+# Files `herdr-app check` writes into a mod folder (editor typings, regenerable)
+mods/*/gpui-kit.d.ts
+mods/*/jsconfig.json
+
 # OS / editor artifacts
 .DS_Store
 Thumbs.db

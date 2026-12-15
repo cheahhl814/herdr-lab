@@ -1,8 +1,13 @@
 ---
 name: herdr-lab
-description: 'Router for the herdr-lab workflow family: delegates to another coding agent (herdr-lab-delegation), runs parallel agents/batches (herdr-lab-parallel), runs sudo or privileged commands in a managed terminal, or brainstorms/debates with other agents (herdr-lab-brainstorm), and a skill for herdr-desktop mods (herdr-lab-desktop-mods).'
+description: 'Use when the user mentions Herdr, delegates to another coding agent, runs parallel agents or batches, runs sudo or privileged commands in a managed terminal, brainstorms or debates with other agents, or customizes the Herdr desktop app. Router for the herdr-lab family: sends each intent to herdr-lab-delegation, -parallel, -brainstorm or -desktop-mods.'
 version: 0.43.0
 updated: "2026-12-15"
+triggers:
+  - user mentions Herdr by name
+  - delegate a task to another coding agent, or run agents in parallel
+  - brainstorm, debate or get a second opinion with critique from other agents
+  - customize the Herdr desktop app with mods
 requires:
   - Herdr desktop app (hc >= 0.1.18, herdr-app >= 0.1.13, HC_TERMINAL_SOCKET set)
 ---

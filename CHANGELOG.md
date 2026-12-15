@@ -2,6 +2,8 @@
 
 ### v0.43.0 (2026-12-15)
 
+- **Router frontmatter**: restored the `triggers` list and put "Use when…" first in the description (both were missing and failed the skill-forge lint); ignore the typings `herdr-app check` writes into `mods/*/`.
+
 - **Plan pane**: new `batch-plan` desktop mod (`mods/batch-plan/` at the repo root; `desktop-mods/` stays the skill for customizing Herdr) and `herdr-batch.py plan <ledger>` to install and open it: animated seat avatars, a flow diagram from the new `after` ledger field, progress bar and task list, live agent status, click to peek. Setting `round` also appends to the row's `rounds` history, so the brainstorm timeline shows a skipped round (usually R2) as skipped, not done; ledgers without `rounds` look as before. An optional `role` field (builder, reviewer, worker, merger, juror, …) shows as a small label under each seat. The pane keeps a 340 px minimum width and scrolls sideways when squeezed below it. `new --mode delegation|parallel|brainstorm` picks the diagram: dependency waves; a verification barrier then merge; or a round timeline with seats around the lead.
 
 ### v0.42.0 (2026-12-06)
