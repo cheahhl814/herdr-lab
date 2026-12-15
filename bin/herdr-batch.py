@@ -221,8 +221,11 @@ def cmd_plan(args) -> None:
     _load(ledger)  # fail here, not inside the pane
     source = pathlib.Path(__file__).resolve().parent.parent / "mods/batch-plan"
     home = pathlib.Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
-    # The repo copy is the source: it overwrites the installed one.
-    shutil.copytree(source, home / "mods/batch-plan", dirs_exist_ok=True)
+    # The repo copy is the source: it overwrites the installed one, unless the
+    # installed folder is a link to it (a dev setup), where there is nothing to copy.
+    dest = home / "mods/batch-plan"
+    if dest.resolve() != source.resolve():
+        shutil.copytree(source, dest, dirs_exist_ok=True)
     cmd = ["herdr-app", "do", "pane.split", "--direction", "right", "--mod", "batch-plan",
            "--props", json.dumps({"ledger": str(ledger)})]
     for _ in range(10):

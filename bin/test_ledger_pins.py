@@ -70,4 +70,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(run("set", bl, "--agent", "old", "--field", "round=r1").stdout)["rounds"] == ["r0", "r1"]
     # role is free text and round-trips
     assert json.loads(run("set", bl, "--agent", "s", "--field", "role=juror").stdout)["role"] == "juror"
+    # plan with the mod already linked to the repo copy must not try to copy it onto itself
+    home = os.path.join(tmp, "home")
+    os.makedirs(os.path.join(home, "mods"))
+    os.symlink(os.path.join(os.path.dirname(BIN), "..", "mods", "batch-plan"), os.path.join(home, "mods", "batch-plan"))
+    r = subprocess.run([sys.executable, BIN, "plan", bl], capture_output=True, text=True,
+                       env={"PATH": "", "HERDR_APP_HOME": home})
+    assert "herdr-app not found" in r.stderr and "Traceback" not in r.stderr, r.stderr
 print("ok")
