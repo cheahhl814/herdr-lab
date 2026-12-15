@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-delegation
 description: 'herdr-lab delegation for the Herdr desktop app (hc, herdr-app). Use when the user mentions Herdr, delegates to another coding agent, runs agents in parallel, creates, resumes or deletes an agent team, runs sudo or another secret-entry command, or asks about another agent''s quota/usage. Covers approval preflight, fleet composition, task tiers (T0-T3), hc launch, wait and recovery, permission flags, worktree merge-back, batch ledger, verification, goldfish review and saved teams.'
-version: 0.42.0
-updated: "2026-12-06"
+version: 0.43.0
+updated: "2026-12-15"
 triggers:
   - user mentions Herdr, herdr-app, herdr-core or hc
   - delegate a task to another coding agent
@@ -77,7 +77,7 @@ Applies whenever §1's isolation rule produced 2+ worktrees. Never leave this to
 
 ## §1.6 Batch ledger (interruption-survivable state)
 
-For any batch of 2+ agents — and any single long-running delegation you might need to resume after context loss — keep a JSON ledger via `../bin/herdr-batch.py` (at the herdr-lab root; stdlib-only, see its `--help`). One row per agent: `{agent_name, task, tier, harness, model, terminal, worktree, session_id, state, verified, pin_code, pin_pipeline, pin_data}` — `tier`, `harness` and `model` carry the fleet plan (§4.7.7), so the fleet survives context loss. `terminal` is the `hc` address (`t7`, or `machine/t7`); `state` is `pending|working|blocked|done|idle|lost|merged`. Pins are optional provenance (code SHA / pipeline version / data-manifest sha256), set with `--pin-*`; never required for `verified`.
+For any batch of 2+ agents — and any single long-running delegation you might need to resume after context loss — keep a JSON ledger via `../bin/herdr-batch.py` (at the herdr-lab root; stdlib-only, see its `--help`). One row per agent: `{agent_name, task, tier, harness, model, terminal, worktree, session_id, state, verified, after, pin_code, pin_pipeline, pin_data}` — `tier`, `harness` and `model` carry the fleet plan (§4.7.7), so the fleet survives context loss. `terminal` is the `hc` address (`t7`, or `machine/t7`); `state` is `pending|working|blocked|done|idle|lost|merged`. `role` is free text shown under the seat in the plan pane (suggested: builder, reviewer, goldfish, scout; parallel: worker, merger; brainstorm: breadth, juror, goldfish). `after` lists the rows this one waits for. In the Herdr app, `herdr-batch.py plan <ledger>` opens a live read-only plan pane for the user (once per batch); `new --mode delegation|parallel|brainstorm` picks its diagram. Only the lead writes the ledger; a dependent seat's brief gets its own row and what it waits for, brainstorm and goldfish seats get neither. Pins are optional provenance (code SHA / pipeline version / data-manifest sha256), set with `--pin-*`; never required for `verified`.
 
 - **Update the row at every state transition** (start, each §3 recovery, verification, merge-back) — once a batch outgrows a single turn, the ledger, not your context, is the source of truth.
 - **Resume after context compaction**: `hc ls`, match rows by seat name (that is why the `<task-slug>-<harness>` naming matters).

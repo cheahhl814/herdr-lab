@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.42.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.43.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.42.0** (updated 2026-12-06). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list.
+> Current version: **v0.43.0** (updated 2026-12-15). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat.
 
 ## Contents
 
@@ -149,11 +149,14 @@ herdr-lab/
 │   ├── SKILL.md             # herdr-lab-desktop-mods: mods, layouts, keys for herdr-app
 │   └── README.md
 ├── docs-corpus/             # Shared offline snapshots of the desktop app
+├── mods/
+│   └── batch-plan/          # live plan pane for a batch ledger, installed by `herdr-batch.py plan`
 ├── bin/
-│   ├── herdr-batch.py       # §1.6 batch ledger (new/set/show/todo)
+│   ├── herdr-batch.py       # §1.6 batch ledger (new/set/show/todo/plan)
 │   ├── herdr-capabilities.py # §4.6 local fleet probe (installed / models / routing check)
 │   ├── install-templates.sh # install delegation/templates/*.md into ~/.config/herdr-core/templates/ (no-overwrite)
-│   └── test_routing_check.py # self-check for the probe's routing validation
+│   ├── test_routing_check.py # self-check for the probe's routing validation
+│   └── test_ledger_pins.py  # self-check for the ledger (pins, after, rounds, role, mode)
 ├── CHANGELOG.md             # release history
 ├── LICENSE                  # MIT
 └── .gitignore

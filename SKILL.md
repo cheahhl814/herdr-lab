@@ -1,8 +1,8 @@
 ---
 name: herdr-lab
 description: 'Router for the herdr-lab workflow family: delegates to another coding agent (herdr-lab-delegation), runs parallel agents/batches (herdr-lab-parallel), runs sudo or privileged commands in a managed terminal, or brainstorms/debates with other agents (herdr-lab-brainstorm), and a skill for herdr-desktop mods (herdr-lab-desktop-mods).'
-version: 0.42.0
-updated: "2026-12-06"
+version: 0.43.0
+updated: "2026-12-15"
 requires:
   - Herdr desktop app (hc >= 0.1.18, herdr-app >= 0.1.13, HC_TERMINAL_SOCKET set)
 ---
@@ -26,7 +26,7 @@ This file routes; it does not perform. The workflow is split into four independe
 3. **Parallel and brainstorm build on delegation:** read `delegation/SKILL.md` with them.
 4. **Bare "use herdr" / "delegate this"** → delegation. Brainstorm is the opt-in elaboration.
 5. **Mixed request ("brainstorm, then have the best one implement it")** → run the brainstorm round first (it ends in a decision + Dissent), then run the delegation sequence for the implementation. Do not collapse them into one session of agents.
-6. **Shared assets live once at the root:** `docs-corpus/` (offline captures and docs for the desktop app) and the `bin/` scripts — `herdr-batch.py` (§1.6 batch ledger), `herdr-capabilities.py` (§4.6 local fleet probe). Sub-skills reach them as `../docs-corpus/` and `../bin/`, relative to the sub-skill's real folder.
+6. **Shared assets live once at the root:** `docs-corpus/` (offline captures and docs for the desktop app) and the `bin/` scripts — `herdr-batch.py` (§1.6 batch ledger), `herdr-capabilities.py` (§4.6 local fleet probe). `mods/` holds the mods this family ships (`batch-plan`, installed by `herdr-batch.py plan`). Sub-skills reach them as `../docs-corpus/` and `../bin/`, relative to the sub-skill's real folder.
 7. **Standalone use.** All four sub-skills carry their own frontmatter, so each can be symlinked on its own (`herdr-lab-delegation`, `herdr-lab-parallel`, `herdr-lab-brainstorm`, `herdr-lab-desktop-mods`) and will trigger without this router. Link, do not copy: `../bin/` and `../docs-corpus/` resolve only from inside this repo.
 8. **Never invent a CLI flag.** `hc` / `herdr-app` flags come from `docs-corpus/` or the live `--help`; harness flags come from the harness's local `--help`.
 9. **Availability is machine-local, and only a probe knows it.** Documentation, including `docs-corpus/`, describes another machine, not this one. When the request depends on which harnesses or models exist, the delegation sub-skill runs its local probe (`bin/herdr-capabilities.py`, §4.6 step 2) on the machine it is running on — never a remembered list, never another box's corpus capture.
@@ -34,4 +34,4 @@ This file routes; it does not perform. The workflow is split into four independe
 
 ## Versioning
 
-The master router and all four sub-skills share one version number (currently 0.42.0). Bump all five together whenever the family changes, and keep `README.md` and `CHANGELOG.md` in sync with the same release.
+The master router and all four sub-skills share one version number (currently 0.43.0). Bump all five together whenever the family changes, and keep `README.md` and `CHANGELOG.md` in sync with the same release.

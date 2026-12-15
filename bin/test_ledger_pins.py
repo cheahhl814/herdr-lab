@@ -44,4 +44,30 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # unknown flag fails
     assert run("set", led, "--agent", "d", "--pin-bogus", "x").returncode != 0
+
+    # `after` (plan-pane dependencies) round-trips
+    r = run("set", led, "--agent", "c", "--field", "after=a,b")
+    assert json.loads(r.stdout)["after"] == "a,b", r.stderr
+
+    # --mode is stored; unknown modes are rejected
+    with open(run("new", "--dir", os.path.join(tmp, "m"), "--mode", "brainstorm").stdout.strip()) as fh:
+        assert json.load(fh)["mode"] == "brainstorm"
+    assert run("new", "--dir", tmp, "--mode", "swarm").returncode != 0
+
+    # round history: appended once, in order; a skipped round leaves a gap; excluded is not a round
+    bl = run("new", "--dir", os.path.join(tmp, "r"), "--mode", "brainstorm").stdout.strip()
+    for rd in ("r0", "r1", "r1", "synthesis"):
+        out = json.loads(run("set", bl, "--agent", "s", "--field", f"round={rd}").stdout)
+    assert out["rounds"] == ["r0", "r1", "synthesis"] and out["round"] == "synthesis", out
+    out = json.loads(run("set", bl, "--agent", "x", "--field", "round=excluded-r0").stdout)
+    assert "rounds" not in out, out
+    # a ledger written before `rounds` existed seeds the history from its latest round
+    with open(bl) as fh:
+        d = json.load(fh)
+    d["rows"]["old"] = {"agent_name": "old", "state": "working", "verified": False, "round": "r0"}
+    with open(bl, "w") as fh:
+        json.dump(d, fh)
+    assert json.loads(run("set", bl, "--agent", "old", "--field", "round=r1").stdout)["rounds"] == ["r0", "r1"]
+    # role is free text and round-trips
+    assert json.loads(run("set", bl, "--agent", "s", "--field", "role=juror").stdout)["role"] == "juror"
 print("ok")

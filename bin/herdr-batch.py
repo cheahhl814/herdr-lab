@@ -20,7 +20,14 @@ Row fields:
   session_id    harness session ID, if saved
   state         pending | working | blocked | done | idle | lost | merged
   verified      §2 output check passed (bool)
-  round         brainstorming sub-skill: last completed round (r0/r1/r2/synthesis)
+  role          what the seat is for, free text (optional; shown under the seat in the
+                plan pane). Suggested: builder, reviewer, goldfish, scout (delegation);
+                worker, merger (parallel); breadth, juror, goldfish (brainstorm)
+  after         comma list of agent_names this row waits for (optional;
+                drives the flow diagram of the `plan` pane)
+  round         brainstorming sub-skill: last completed round (r0/r1/r2/synthesis);
+                setting it also appends to the row's `rounds` history, so the plan
+                pane can tell a skipped round from a completed one
   pin_code      commit SHA of the code under test (optional)
   pin_pipeline  pipeline/tool identity + version, free-form
                 (e.g. "nf-core/rnaseq 3.14.0") (optional)
@@ -36,7 +43,9 @@ explicitly asked; once the user approves, re-run `set` with
 their seat for the next wave.
 
 Subcommands:
-  new   [--dir DIR]           create a ledger, print its path
+  new   [--dir DIR] [--mode delegation|parallel|brainstorm]
+                              create a ledger, print its path; the mode picks
+                              the `plan` pane's diagram (default delegation)
   set   FILE --agent NAME [--field NAME=VALUE ...] [--verified BOOL]
                               [--pin-code SHA] [--pin-pipeline TEXT] [--pin-data SHA256]
                               [--user-approved]
@@ -45,6 +54,8 @@ Subcommands:
                               records a user-approved over-cap seat (§4.7.2/§4.7.6).
   show  FILE [--md]           print all rows (markdown table with --md)
   todo  FILE                  print rows still needing work (not verified/merged/lost)
+  plan  FILE                  install the batch-plan desktop mod and open it beside
+                              the focused pane (live, read-only; run once per batch)
 
 Examples:
   python3 bin/herdr-batch.py new --dir .herdr-batch
@@ -58,11 +69,16 @@ Examples:
 import argparse
 import datetime
 import json
+import os
 import pathlib
+import shutil
+import subprocess
 import sys
+import time
 
 FIELDS = (
     "task",
+    "role",
     "tier",
     "harness",
     "model",
@@ -71,6 +87,7 @@ FIELDS = (
     "session_id",
     "state",
     "round",
+    "after",
     "pin_code",
     "pin_pipeline",
     "pin_data",
@@ -111,7 +128,7 @@ def cmd_new(args) -> None:
     path = directory / f"batch-{stamp}.json"
     if path.exists():
         sys.exit(f"error: refusing to overwrite existing ledger {path}")
-    _save(path, {"batch_id": path.stem, "created": _now(), "rows": {}})
+    _save(path, {"batch_id": path.stem, "created": _now(), "mode": args.mode, "rows": {}})
     print(path)
 
 
@@ -149,6 +166,14 @@ def cmd_set(args) -> None:
         sys.exit(
             f"error: unknown field(s) {sorted(unknown)}; valid: {', '.join(FIELDS)}"
         )
+    if updates.get("round") and not updates["round"].startswith("excluded"):
+        # history of completed rounds, kept in order and without repeats; seeded from
+        # the previous `round` so older ledgers keep their first entry
+        prev = row.get("round", "")
+        hist = row.get("rounds") or ([prev] if prev and not prev.startswith("excluded") else [])
+        if updates["round"] not in hist:
+            hist = [*hist, updates["round"]]
+        row["rounds"] = hist
     row.update(updates)
     if args.verified is not None:
         row["verified"] = args.verified.strip().lower() in ("1", "true", "yes")
@@ -191,6 +216,28 @@ def cmd_todo(args) -> None:
               f"terminal={row.get('terminal', '?')} task={row.get('task', '?')}")
 
 
+def cmd_plan(args) -> None:
+    ledger = pathlib.Path(args.file).expanduser().resolve()
+    _load(ledger)  # fail here, not inside the pane
+    source = pathlib.Path(__file__).resolve().parent.parent / "mods/batch-plan"
+    home = pathlib.Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser()
+    # The repo copy is the source: it overwrites the installed one.
+    shutil.copytree(source, home / "mods/batch-plan", dirs_exist_ok=True)
+    cmd = ["herdr-app", "do", "pane.split", "--direction", "right", "--mod", "batch-plan",
+           "--props", json.dumps({"ledger": str(ledger)})]
+    for _ in range(10):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True)
+        except FileNotFoundError:
+            sys.exit("error: herdr-app not found; the plan pane needs the Herdr desktop app")
+        if "no mod" not in r.stdout + r.stderr:
+            break
+        time.sleep(0.5)  # a freshly copied mod takes a moment to be noticed
+    if r.returncode or "no mod" in r.stdout + r.stderr:
+        sys.exit(f"error: could not open the plan pane: {(r.stdout + r.stderr).strip()}")
+    print(r.stdout.strip())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="herdr-lab §1.6 batch ledger (see module docstring)"
@@ -199,6 +246,9 @@ def main() -> None:
 
     p_new = sub.add_parser("new", help="create a new batch ledger")
     p_new.add_argument("--dir", default=".herdr-batch")
+    p_new.add_argument("--mode", default="delegation",
+                       choices=("delegation", "parallel", "brainstorm"),
+                       help="which diagram the plan pane draws")
     p_new.set_defaults(func=cmd_new)
 
     p_set = sub.add_parser("set", help="create/update one agent row")
@@ -226,6 +276,10 @@ def main() -> None:
     p_todo = sub.add_parser("todo", help="rows still open (unverified)")
     p_todo.add_argument("file")
     p_todo.set_defaults(func=cmd_todo)
+
+    p_plan = sub.add_parser("plan", help="open the live plan pane (Herdr desktop)")
+    p_plan.add_argument("file")
+    p_plan.set_defaults(func=cmd_plan)
 
     args = parser.parse_args()
     args.func(args)

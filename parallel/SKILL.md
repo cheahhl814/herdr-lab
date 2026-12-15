@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-parallel
 description: Parallel subagents in the Herdr desktop app. Use when the user asks to "run N agents in parallel", "fan out", "parallel subagents/seats/workers", or to batch independent subtasks across seats. Fans one task out to 2-5 concurrent seats doing the same shape of work behind one barrier, then merges and verifies. Not for critique rounds (herdr-lab-brainstorm) or heterogeneous deep tasks (herdr-lab-delegation). Picks per-seat tier and effort, enforces independence preconditions and shared-quota math, and uses lean seat templates for read-only seats.
-version: 0.42.0
-updated: "2026-12-06"
+version: 0.43.0
+updated: "2026-12-15"
 triggers:
   - parallel subagents / parallel seats / parallel workers
   - fan out this task across agents
@@ -61,7 +61,7 @@ Follow `delegation/SKILL.md` §1, with extra discipline:
 4. **Launch all worker seats before waiting on any.** Barrier comes after launch, never interleaved. Exception: for costly or hard-to-verify batches, stage it (delegation §1 step 4): launch one trial seat, verify it, then launch the rest, since one bad shared brief is copied N times. A merge seat is not part of this launch (see "Barrier, verify, merge").
 5. Every unattended seat gets an approval posture that cannot stall it (delegation §4.5, delegation §1 step 3) — a batch that idles on a permission prompt wastes the whole barrier. Prefer read-only-by-construction seats where the subtask allows.
 6. Seats are hidden by default (`delegation/references/hc.md`, "Seat placement"): give names and addresses so the user can peek, and report a blocked seat at once.
-7. Register every seat in the ledger (`../bin/herdr-batch.py`, §1.6): tier, harness, model. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
+7. Register every seat in the ledger (`../bin/herdr-batch.py new --mode parallel`, §1.6): tier, harness, model; a merge seat also gets `after`. The ledger, not context, is the source of truth — resume after compaction via `hc ls` + ledger.
 
 **Lean seats.** If a subtask is read-only (review, search, summarize, verify), launch it from a lean template instead of a full harness: `hc run --bg --name <slug>-<n> <template> "<scope>"` with templates from `delegation/templates/` (pi-lean, claude-lean, codex-lean, gemini-lean, copilot-lean, opencode-lean, agy-lean — lean tier; the `-heavy` heavy tier for T1/T2 subtasks). Lean seats are meant to be read-only and to carry less context, but coverage differs by harness (`opencode-lean` is read-only only if configured): check `delegation/templates/README.md`.
 

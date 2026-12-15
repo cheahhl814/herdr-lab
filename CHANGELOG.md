@@ -1,5 +1,9 @@
 # Changelog
 
+### v0.43.0 (2026-12-15)
+
+- **Plan pane**: new `batch-plan` desktop mod (`mods/batch-plan/` at the repo root; `desktop-mods/` stays the skill for customizing Herdr) and `herdr-batch.py plan <ledger>` to install and open it: animated seat avatars, a flow diagram from the new `after` ledger field, progress bar and task list, live agent status, click to peek. Setting `round` also appends to the row's `rounds` history, so the brainstorm timeline shows a skipped round (usually R2) as skipped, not done; ledgers without `rounds` look as before. An optional `role` field (builder, reviewer, worker, merger, juror, …) shows as a small label under each seat. The pane keeps a 340 px minimum width and scrolls sideways when squeezed below it. `new --mode delegation|parallel|brainstorm` picks the diagram: dependency waves; a verification barrier then merge; or a round timeline with seats around the lead.
+
 ### v0.42.0 (2026-12-06)
 
 - **§2 receipt rule** (`delegation/SKILL.md`): deliverers must now state the commands run, exit codes, artifact paths and the sha256 of the primary artifact (or `receipt: none …` for no artifacts / read-only reviews) — a done report without a receipt is not completion. Receipts are claims to be spot-checked before anything irreversible rests on them.
