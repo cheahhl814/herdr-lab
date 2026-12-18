@@ -1,12 +1,13 @@
 ---
 name: herdr-lab-desktop-mods
 description: herdr-lab desktop mods and layouts. Use when the user asks to customize, restyle or extend the Herdr app window (herdr-app) - write or clone a mod (gpui-kit JavaScript panel) or layout, rebind keys, add a program entry, install a community layout/mod from herdr.dev, or build usage/quota meters and status widgets. Edits files under ~/.config/herdr-app with the check, status, shot verification loop and the clone-before-edit rule. Not for delegating agents (herdr-lab-desktop).
-version: 0.44.1
-updated: "2026-12-15"
+version: 0.45.0
+updated: "2026-12-18"
 triggers:
   - customize / restyle / extend the Herdr desktop app
   - write, clone, check or install a herdr-app mod or layout
   - add a usage, quota or context meter to the desktop app
+  - make a mod's UI look modern (tabs, switches, colour, collapsible sections) or render rich text in one
 requires:
   - herdr-app >= 0.1.13 with a running window (for status and shot)
   - ~/.config/herdr-app/AGENTS.md and herdr.d.ts (the app rewrites them on every start; they are the truth)
@@ -39,9 +40,25 @@ The app's whole interface is files in `~/.config/herdr-app` (`HERDR_APP_HOME` ov
    ```
 
    `check` renders once; it does not run later async states. A working screen is not proof the edit worked (a broken save keeps the old version). Do not claim a visual check you did not make.
+
+   **Screenshots: `herdr-app shot` only.** It saves just the Herdr window frame. Never use `spectacle`, `grim`, `import` or any other full-screen capture: they grab the whole desktop, other apps and private pages included. If one slips through, delete the file at once and tell the user. Save shots in the session scratchpad, delete any in the project (`Screenshot_*.png`, `*.webm`), and never commit them. Wait 3-5 s after a change before shooting (live panes re-read their file about every 1.5 s). You cannot scroll or click a pane, so to see a lower part write a short spec holding just that part. Opening a pane again (e.g. `sidecard show`) adds a second pane: rewrite the file the open one reads instead.
 5. **Change only what was asked.** No edits to other mods, settings or keys.
 6. **Escape hatch to tell the user about:** `ctrl-alt-shift-escape` resets layout and keys to the default.
-7. **Do not automate the real display** with pointer/key tools.
+7. **Do not automate the real display** with pointer/key tools. So interactions (clicks, toggles, typing) are untested by you: list them for the user to click through, and say which handlers you left unchanged on purpose.
+
+## Making a mod look good (lessons from the sidecard mod)
+
+The type declarations hold the API (`grep -n 'export const Tabs' ~/.config/herdr-app/gpui-kit.d.ts`); these are the things they do not make obvious.
+
+- **`gpui-base` components are headless** (Tabs, Tab, Switch, Checkbox, Radio, Progress, Accordion, Select, Popover…): they give the role, state and keyboard, never the picture. Draw the track, thumb, box or chevron yourself, and read each doc comment first (e.g. `Progress` needs a `ProgressTrack` and `ProgressIndicator`; `Select` leaves focus handles and arrow keys to you). A control you swap in without being able to click it is a regression risk: add primitives for new options, and leave working `on_click` handlers alone.
+- **You cannot add Rust crates from a mod.** A mod only sees `gpui-kit`, `gpui-base` and `herdr`; libraries such as gpui-component matter only if Herdr itself adopts them. No design templates exist for gpui-kit or gpui-base; the references are gpui-component's docs and story gallery.
+- **Colour:** `theme()` returns colours only (no spacing or radius tokens), and its accent can be a near-white slate, so an accent-only UI looks grey. Keep a small fixed palette of semantic tones (info, success, warning, danger, note) for callouts, badges, bars and selection. Tints are `#rrggbbaa` strings: append alpha to a six-digit hex and fall back to the plain colour otherwise. Keep a local spacing and radius scale for consistency.
+- **Look that worked:** underlined tabs; tinted callouts with an icon; status words in tables (ok, failed, pending…) as coloured pills with a tinted header and faint row stripes; a coloured bar beside section titles; a filled primary button; a tinted selected option; sections that fold; green at 100% on progress.
+- **Motion:** `.transition(prop, {duration, easing})` works on `opacity`, `width`, `height`, `left` and `top` only (a sliding switch thumb, a growing bar). Nothing animates a content swap.
+- **Text:** `TextView.markdown` gives headers, lists, quotes, strike, code and links; underline has no syntax (map your own marker to `<u>`). Bold and italic showed as regular weight until the root set a font that has those faces (`.font_family("Noto Sans")` here), so test them in a shot. Use separate id prefixes for html and markdown views and keep ids stable: a reused id carried the other kind's state and one table row showed raw backticks.
+- **Untrusted text in a markdown view is an injection surface** (raw HTML, remote images, `javascript:` links). Sanitise in a pure module: entities (`&lt;`, `&#33;`), never backslashes, which input can cancel; break `](` to non-http targets and `]:` without deleting text (deleting joins neighbours into a new link); leave only one-line code spans alone; if any span is ambiguous (newline, `|`, escaped backtick) escape the whole string. Add tests with hostile strings.
+- **Test logic outside the app:** `main.js` cannot be imported by `node` (it imports the runtime), so put pure logic in a sibling file with no imports and test it with a small `node` script. An installer that copies the whole mod folder picks it up.
+- **Table columns:** size them from content (strip markup, count code wider), not equal `flex_1`, or an index column gets as wide as the text.
 
 ## Installing someone else's layout or mod
 

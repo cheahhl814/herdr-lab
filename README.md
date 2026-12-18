@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.44.1-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.45.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.44.1** (updated 2026-12-15). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams.
+> Current version: **v0.45.0** (updated 2026-12-18). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams; v0.45.0 teaches the `herdr-lab-desktop-mods` skill how to make a mod's UI look modern (headless `gpui-base` components, colour, motion, rich-text sanitisation) and restricts screenshots to `herdr-app shot`.
 
 ## Contents
 

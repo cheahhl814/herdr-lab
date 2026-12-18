@@ -1,8 +1,8 @@
 ---
 name: herdr-lab
 description: 'Use when the user mentions Herdr, delegates to another coding agent, runs parallel agents or batches, runs sudo or privileged commands in a managed terminal, brainstorms or debates with other agents, or customizes the Herdr desktop app. Router for the herdr-lab family: sends each intent to herdr-lab-delegation, -parallel, -brainstorm or -desktop-mods.'
-version: 0.44.1
-updated: "2026-12-15"
+version: 0.45.0
+updated: "2026-12-18"
 triggers:
   - user mentions Herdr by name
   - delegate a task to another coding agent, or run agents in parallel
@@ -39,4 +39,4 @@ This file routes; it does not perform. The workflow is split into four independe
 
 ## Versioning
 
-The master router and all four sub-skills share one version number (currently 0.43.0). Bump all five together whenever the family changes, and keep `README.md` and `CHANGELOG.md` in sync with the same release.
+The master router and all four sub-skills share one version number (currently 0.45.0). Bump all five together whenever the family changes, and keep `README.md` and `CHANGELOG.md` in sync with the same release.
