@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.45.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.46.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.45.0** (updated 2026-12-18). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams; v0.45.0 teaches the `herdr-lab-desktop-mods` skill how to make a mod's UI look modern (headless `gpui-base` components, colour, motion, rich-text sanitisation) and restricts screenshots to `herdr-app shot`.
+> Current version: **v0.46.0** (updated 2026-12-19). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams; v0.45.0 teaches the `herdr-lab-desktop-mods` skill how to make a mod's UI look modern (headless `gpui-base` components, colour, motion, rich-text sanitisation) and restricts screenshots to `herdr-app shot`; v0.46.0 modernizes the plan pane (status colours and pills, urgent seats first, curved dependency links, a layout that reflows in narrow panes).
 
 ## Contents
 
@@ -83,11 +83,11 @@ The skill is a **router master + four sub-skills**. `SKILL.md` routes; the sub-s
 
 ## Plan pane
 
-`python3 bin/herdr-batch.py plan <ledger>` opens a live, read-only pane beside the terminal that follows a batch ledger. It draws one diagram per mode, and the seats show the harness icon, an optional `role` label and live status. The pane is animated (spinning rings, pulsing halos, dots moving along the arrows); the stills below were captured from real test runs on small toy tasks.
+`python3 bin/herdr-batch.py plan <ledger>` opens a live, read-only pane beside the terminal that follows a batch ledger. It draws one diagram per mode, and the seats show the harness icon, an optional `role` label and live status. Green means verified, amber working, violet awaiting check, red blocked or lost; a callout and the list put the seats that need attention first. A spinner means working, a pulse means blocked, and dots run along active links. Links are dashed until the seat above is verified. Narrow panes reflow. The stills below show the real pane on made-up demo ledgers.
 
 | Delegation: waves follow `after` | Parallel: seats feed a verification barrier |
 |:--:|:--:|
-| ![Delegation pane: scout verified, builder working, reviewer waiting](mods/batch-plan/screenshots/delegation.png) | ![Parallel pane: barrier 2/3 with a merge seat waiting](mods/batch-plan/screenshots/parallel.png) |
+| ![Delegation pane: scout verified, builder working, docs blocked, reviewer waiting](mods/batch-plan/screenshots/delegation.png) | ![Parallel pane: barrier 2/3 with a merge seat waiting](mods/batch-plan/screenshots/parallel.png) |
 
 | Brainstorm: R1 cross-critique | Brainstorm: synthesis, R2 skipped |
 |:--:|:--:|
@@ -173,7 +173,8 @@ herdr-lab/
 │   ├── herdr-capabilities.py # §4.6 local fleet probe (installed / models / routing check)
 │   ├── install-templates.sh # install delegation/templates/*.md into ~/.config/herdr-core/templates/ (no-overwrite)
 │   ├── test_routing_check.py # self-check for the probe's routing validation
-│   └── test_ledger_pins.py  # self-check for the ledger (pins, after, rounds, role, mode)
+│   ├── test_ledger_pins.py  # self-check for the ledger (pins, after, rounds, role, mode)
+│   └── test_plan_logic.mjs  # self-check for the plan pane logic (run with node)
 ├── CHANGELOG.md             # release history
 ├── LICENSE                  # MIT
 └── .gitignore

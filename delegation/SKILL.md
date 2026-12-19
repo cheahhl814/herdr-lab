@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-delegation
 description: 'herdr-lab delegation for the Herdr desktop app (hc, herdr-app). Use when the user mentions Herdr, delegates to another coding agent, runs agents in parallel, creates, resumes or deletes an agent team, runs sudo or another secret-entry command, or asks about another agent''s quota/usage. Covers approval preflight, fleet composition, task tiers (T0-T3), hc launch, wait and recovery, permission flags, worktree merge-back, batch ledger, verification, goldfish review and saved teams.'
-version: 0.45.0
-updated: "2026-12-18"
+version: 0.46.0
+updated: "2026-12-19"
 triggers:
   - user mentions Herdr, herdr-app, herdr-core or hc
   - delegate a task to another coding agent
