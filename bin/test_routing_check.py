@@ -15,6 +15,7 @@ report = {"harnesses": [
     {"kind": "pi", "installed": True, "models": ["ollama-cloud:glm-5.3", "ollama-cloud:kimi-k3.1-pro"]},
     {"kind": "opencode", "installed": True, "models": ["ollama-cloud/glm-5.3"]},
     {"kind": "claude", "installed": True, "models": None},
+    {"kind": "cmd", "installed": True, "models": ["command-code:deepseek/deepseek-v4.1-flash"]},
     {"kind": "gone", "installed": False, "models": None},
 ]}
 profile = {
@@ -42,6 +43,25 @@ with tempfile.TemporaryDirectory() as tmp:
     out = caps.check_routing(report, path)
     assert out["tiers"]["T0"]["status"] == "ok"  # glob + provider/model form
     assert out["stale"] is True  # undated
+
+    with open(path, "w") as fh:
+        json.dump({"_updated": "2026-12-01", "subscriptions": [
+            {"provider": "command-code", "harnesses": ["cmd", "gone"],
+             "renews": "2026-12-10", "checked": "2026-12-01", "models": [
+                 {"pattern": "deepseek/*"}, {"pattern": "z-ai/glm-9"},
+                 {"pattern": "free-thing", "until": "2026-12-15"}]},
+            {"provider": "anthropic-native", "harnesses": ["claude"],
+             "models": [{"pattern": "default"}, {"pattern": "opus*"}]},
+        ]}, fh)
+    subs = caps.check_subscriptions(json.load(open(path)), {h["kind"]: h for h in report["harnesses"]},
+                                    datetime.date(2026, 12, 20))
+    assert [m["status"] for m in subs[0]["models"]] == ["ok", "no-model", "expired"]
+    assert len(subs[0]["flags"]) == 2  # gone not installed, renewal passed
+    assert [m["status"] for m in subs[1]["models"]] == ["ok", "unverified"]
+    assert subs[1]["flags"] == ["stale: `checked` missing or older than 60 days"]
+    assert caps.parse_cmd_models("Available models  ·  2 models\n\nOpen Source\n\n"
+                                 "deepseek/deepseek-v4-pro    long context\n") == [
+        "command-code:deepseek/deepseek-v4-pro"]
 
     with open(path, "w") as fh:
         fh.write("{broken")

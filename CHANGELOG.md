@@ -1,5 +1,13 @@
 # Changelog
 
+### v0.47.0 (2026-12-21)
+
+- **Subscriptions in the routing profile**: `~/.config/herdr/routing.json` takes an optional `subscriptions` list. Each entry gives a plan's billing type (`flat`, `credits`, `metered`), the harnesses that draw on it, its renewal and `checked` dates, its limits and what happens when it runs out (free text), an optional `concurrency`, and per-model allowances, caps or `until` dates. The agent spends free and high-allowance models on bulk work, keeps scarce allowances for the seats that need them, counts seats per plan, and treats a plan that stops when it runs out as a hard limit. Format in `delegation/references/preflight-tiers.md` step 0.
+- **Probe**: `herdr-capabilities.py` checks each subscription (harness not installed, renewal date passed, `checked` older than 60 days) and marks each model ok, unverified, no-model or expired. It now lists `cmd` (Command Code) and its models. With no profile, it says where to put one.
+- **Finding the feature**: new `bin/routing.example.json`, a README section "Your routing profile (optional)", and a router rule: with no profile, ask the user once which plans they have.
+- **References**: `cmd` rows in the model and permission tables; Ollama `:cloud` concurrency updated to Free 1, Pro 3, Max 10.
+- **delegation/SKILL.md** trimmed about 200 tokens below the 5000-token lint limit, with no rule removed.
+
 ### v0.46.0 (2026-12-19)
 
 - **Plan pane, status at a glance**: "done" and "awaiting check" were nearly the same blue. Each status now has its own tone (green done, amber working, violet awaiting check, red blocked or lost), with a darker set for light themes. The list shows status pills, sorts the seats that need attention first, and a callout at the top names them.

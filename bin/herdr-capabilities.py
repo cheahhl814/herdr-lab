@@ -22,7 +22,10 @@ It then checks ~/.config/herdr/routing.json against those signals, per tier:
   no-harness  harness not on PATH -> do not honour this tier
   no-model    model not in the live list -> do not honour this tier
 
-`stale` is true when `_updated` is older than ROUTING_MAX_AGE_DAYS. Read-only.
+`stale` is true when `_updated` is older than ROUTING_MAX_AGE_DAYS. Each
+entry in its optional `subscriptions` list gets flags (harness not installed,
+renewal date passed, `checked` stale) and a per-model status: ok, unverified,
+no-model, or expired (`until` passed). Read-only.
 
 Usage:
   python3 bin/herdr-capabilities.py              # human table
@@ -45,7 +48,7 @@ import subprocess
 import sys
 
 # Harnesses to look for on PATH.
-KINDS = ["agy", "amp", "claude", "codex", "copilot", "cursor", "droid", "gemini",
+KINDS = ["agy", "amp", "claude", "cmd", "codex", "copilot", "cursor", "droid", "gemini",
          "grok", "hermes", "kilo", "kimi", "maki", "muse", "opencode", "pi",
          "qodercli", "qwen"]
 
@@ -66,6 +69,11 @@ MODEL_SOURCES = {
         "cmd": ["pi", "--list-models"],
         "mode": "table",
         "note": "provider-qualified; `--provider` + `--model` at launch",
+    },
+    "cmd": {
+        "cmd": ["cmd", "--list-models"],
+        "mode": "cmd",
+        "note": "Command Code; `-m <id>` at launch",
     },
     "opencode": {
         "cmd": ["opencode", "models"],
@@ -146,6 +154,13 @@ def parse_pi_models(text):
     return models
 
 
+def parse_cmd_models(text):
+    """`cmd --list-models`: `<id>  <description>` rows under vendor headings.
+    Prefixed `command-code:` so routing entries match the way pi's rows do."""
+    return [f"command-code:{m.group(1)}" for line in text.splitlines()
+            if (m := re.match(r"(\S+)\s{2,}\S", line.strip()))]
+
+
 def parse_lines(text):
     return [ln.strip() for ln in text.splitlines() if ln.strip()]
 
@@ -170,7 +185,8 @@ def model_source_for(kind, timeout, with_models):
     ok, out, err = run(source["cmd"], timeout)
     if not ok:
         return "cli-list", None, err.strip() or "listing failed"
-    models = parse_pi_models(out) if source["mode"] == "table" else parse_lines(out)
+    parse = {"table": parse_pi_models, "cmd": parse_cmd_models}.get(source["mode"], parse_lines)
+    models = parse(out)
     return "cli-list", models, None
 
 
@@ -277,13 +293,58 @@ def check_routing(report, path=ROUTING_PATH, today=None):
         tiers[tier] = {**entry, "status": status}
 
     today = today or datetime.date.today()
-    try:
-        updated = datetime.date.fromisoformat(profile.get("_updated", ""))
-        stale = (today - updated).days > ROUTING_MAX_AGE_DAYS
-    except ValueError:
-        stale = True  # undated picks can't be trusted as current
+    updated = _date(profile.get("_updated"))
+    # undated picks can't be trusted as current
+    stale = updated is None or (today - updated).days > ROUTING_MAX_AGE_DAYS
     return {"error": None, "tiers": tiers, "stale": stale,
-            "updated": profile.get("_updated")}
+            "updated": profile.get("_updated"),
+            "subscriptions": check_subscriptions(profile, harnesses, today)}
+
+
+def _date(value):
+    try:
+        return datetime.date.fromisoformat(value or "")
+    except (TypeError, ValueError):
+        return None
+
+
+def _listed(models, provider, pattern):
+    # pi lists provider:model, opencode provider/model, cmd command-code:model.
+    wanted = [f"{provider}{sep}{pattern}" for sep in ":/"]
+    return any(fnmatch.fnmatchcase(m, w) for m in models for w in wanted)
+
+
+def check_subscriptions(profile, harnesses, today):
+    """Check the user's `subscriptions` claims: only dates and model names are
+    machine-checked; limits/overflow text is for the agent to read."""
+    out = []
+    for sub in profile.get("subscriptions", []):
+        kinds = sub.get("harnesses", [])
+        seats = [harnesses[k] for k in kinds if (harnesses.get(k) or {}).get("installed")]
+        flags = [f"not installed: {k}" for k in kinds if harnesses.get(k) not in seats]
+        renews = _date(sub.get("renews"))
+        if renews and renews < today:
+            flags.append(f"renewal date {sub['renews']} passed: re-check the plan")
+        checked = _date(sub.get("checked"))
+        if checked is None or (today - checked).days > ROUTING_MAX_AGE_DAYS:
+            flags.append("stale: `checked` missing or older than "
+                         f"{ROUTING_MAX_AGE_DAYS} days")
+        lists = [s["models"] for s in seats if s["models"] is not None]
+        models = []
+        for m in sub.get("models", []):
+            until, pattern = _date(m.get("until")), m.get("pattern", "default")
+            if until and until < today:
+                status = "expired"
+            elif pattern == "default":
+                status = "ok"
+            elif not lists:
+                status = "unverified"
+            else:
+                hit = any(_listed(ms, sub.get("provider"), pattern) for ms in lists)
+                status = "ok" if hit else "no-model"
+            models.append({**m, "status": status})
+        out.append({**sub, "flags": flags, "models": models})
+    return out
 
 
 def print_table(report):
@@ -312,6 +373,11 @@ def print_table(report):
     count = report.get("distinct_model_family_count_heuristic", 0)
     print(f"distinct model families (heuristic): {count}")
     routing = report.get("routing")
+    if routing is None:
+        print()
+        print(f"routing profile: none at {ROUTING_PATH} (optional). Copy "
+              "bin/routing.example.json there to pin tier picks and record your "
+              "subscriptions.")
     if routing:
         print()
         age = "STALE, review picks" if routing["stale"] else "fresh"
@@ -321,6 +387,16 @@ def print_table(report):
         for tier, e in routing["tiers"].items():
             print(f"  {tier}: {e['status']:<11} {e.get('harness')} "
                   f"{e.get('provider')} {e.get('model_pattern')}")
+        for sub in routing.get("subscriptions") or []:
+            ok = sum(m["status"] == "ok" for m in sub["models"])
+            print(f"  subscription {sub.get('provider')} {sub.get('plan')} "
+                  f"[{', '.join(sub.get('harnesses', []))}] {sub.get('billing')}: "
+                  f"{ok}/{len(sub['models'])} models ok")
+            for flag in sub["flags"]:
+                print(f"    ! {flag}")
+            for m in sub["models"]:
+                if m["status"] != "ok":
+                    print(f"    {m['status']:<11} {m.get('pattern')}")
     if report.get("errors"):
         print()
         print("errors:")

@@ -2,6 +2,13 @@
 
 Decision procedure — cache discovery in-session per harness/provider after first run:
 0. **Routing profile**: read optional `~/.config/herdr/routing.json` (user-owned; skill reads, never writes; schema: per-tier `{harness, provider, model_pattern}` + optional `avoid` list). A profile entry is a claim, not availability: the step-2c probe checks it (`routing` section). After step 1, a tier marked `ok` or `unverified` skips to step 5 (`unverified` = model not listable from the CLI, confirm in-TUI). A tier marked `no-harness` or `no-model` counts as no entry: say so and continue from step 2. If the profile is marked `stale`, still honour it, but tell the user once that its picks need review.
+   **Subscriptions** (optional `subscriptions` list in the same file): what each paid plan covers. Each entry has `provider`, `plan`, `billing` (`flat` = fixed fee with usage windows; `credits` = fixed fee buying a money pool, possibly per model; `metered` = pay per token), `harnesses` (every harness that draws on this account), `renews`, `checked` (dates), and free-text `limits` and `overflow` (what happens when it runs out). It may also have `concurrency` and a `models` list of `{pattern, allowance, cap, until, note}`. Model patterns use the probe's model IDs without the provider prefix. Only dates and model names are machine-checked: the probe flags a subscription whose harness is not installed, whose `renews` date has passed, or whose `checked` date is stale, and marks each model `ok`, `unverified`, `no-model` or `expired` (its `until` has passed). Read the text fields yourself. Use them in steps 3–5 and in §4.7.5:
+   - spend free and high-allowance models on T0/T1 and scouting, and keep scarce allowances (premium models, low `cap`) for the seats that need them;
+   - never pick an `expired` or `no-model` entry;
+   - treat `overflow` that says the plan stops as a hard wall;
+   - check live usage with the quota probe ([launch-config.md](launch-config.md)) before a batch, because the file holds plan facts, not current usage.
+
+   No `subscriptions` list: ask the user once which plans they have and suggest they record them in the file; never write the file yourself.
 
 1. Classify the task into a tier (table below).
 2. **Discover this machine's fleet — never another machine's inventory.** Documentation says what a harness *supports*; only a local probe says what *this box* has.

@@ -1,8 +1,8 @@
 ---
 name: herdr-lab-brainstorm
 description: 'herdr-lab brainstorming in the Herdr desktop app. Use when the user wants to brainstorm, debate, stress-test a design, get a devil''s advocate or a second opinion with critique, or have agents argue and converge. Multi-agent critique rounds, not a one-shot poll: R0 independent draft (orchestrator first, anti-anchoring), R1 anonymized cross-critique relay, R2 decision round only if disagreement remains, synthesis with a Dissent section; the orchestrator never votes. References herdr-lab-delegation sections (§N) for fleet, verification, ledger and seating.'
-version: 0.46.0
-updated: "2026-12-19"
+version: 0.47.0
+updated: "2026-12-21"
 triggers:
   - brainstorm / debate / get a second opinion *with critique* together with other agents (bidirectional critique rounds, not a one-shot opinion poll)
   - cross-examine / stress-test / poke holes in my design or plan using another agent

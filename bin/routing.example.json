@@ -1,0 +1,26 @@
+{
+  "_comment": "Example routing profile. Copy to ~/.config/herdr/routing.json and edit: every key is optional. The skill reads this file and never writes it. Tiers pin a harness/model per task tier (T0 bulk, T1 standard, T2 heavy, T3 review). subscriptions records what each paid plan covers, so the agent picks models that cost you least. Format: delegation/references/preflight-tiers.md step 0.",
+  "_updated": "2026-12-21",
+  "T0": {"harness": "pi", "provider": "ollama-cloud", "model_pattern": "glm-5.3-flash", "reason": "cheap bulk work"},
+  "T2": {"harness": "claude", "provider": "anthropic-native", "model_pattern": "default", "reason": "strongest for heavy agentic work"},
+  "avoid": ["opencode+ollama-cloud (not authenticated here)"],
+  "subscriptions": [
+    {
+      "provider": "anthropic-native", "plan": "Pro", "billing": "flat",
+      "harnesses": ["claude"], "renews": "2027-01-01", "checked": "2026-12-21",
+      "limits": "5-hour session limit plus a weekly limit, shared with claude.ai chat; check /usage before a batch.",
+      "overflow": "Stops until reset.",
+      "models": [{"pattern": "default"}]
+    },
+    {
+      "provider": "ollama-cloud", "plan": "Pro", "billing": "credits",
+      "harnesses": ["pi"], "checked": "2026-12-21", "concurrency": 3,
+      "limits": "$60 of usage per month at per-token rates.",
+      "overflow": "Continues only on purchased credits.",
+      "models": [
+        {"pattern": "deepseek-v4.1-flash*", "note": "half price off-peak"},
+        {"pattern": "some-model:free", "allowance": "free", "cap": "1000 req/day", "until": "2027-01-31"}
+      ]
+    }
+  ]
+}

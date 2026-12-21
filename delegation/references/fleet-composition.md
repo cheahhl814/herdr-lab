@@ -55,10 +55,11 @@
 
 - **Never forward whole transcripts between seats.** Each seat gets its task and a short summary; relaying a shared record multiplies its cost by the number of seats and again on every relaunch.
 - **N concurrent seats on one provider account burn that account's window N times over.** This is concurrency on the *same* account, not cross-harness inference: the §4.6 refusal is about *trusting another harness's probe*; here the burn is knowable because the account is shared.
+- **One subscription, several harnesses:** a `subscriptions` entry ([preflight-tiers.md](preflight-tiers.md) step 0) lists every harness that draws on the account (e.g. `cmd` and `pi` on one Command Code plan). Count all their seats against that one plan's `limits`, `concurrency` and per-model `cap`.
 - Probes are harness-local. Never claim remaining headroom from a different harness's probe — and never sum a probe across harnesses.
 - If the probed headroom is thinner than the fleet for a hard-cap harness (`copilot`, `agy`): shrink the fleet, spread the seats onto another account/provider, or ask the user. Do not launch N seats into a wall and discover it as five simultaneous 429s.
 - Ollama local seats are VRAM-bound: N seats on one local model may serialize or OOM — treat local seats as serial unless the box has the headroom.
-- Ollama `:cloud` seats are plan-capped on concurrent requests to the hosted account: Pro and pay-as-you-go allow 3, Max/Team 8, and a free tier is reported as ~1. A `:cloud` fleet beyond the account's slot count serializes or rejects — cap `:cloud` seats at the plan limit and confirm the account's plan before sizing the fleet (caps per docs.ollama.com and the account's own docs; third-party figures for free-tier slots conflict).
+- Ollama `:cloud` seats are plan-capped on concurrent requests to the hosted account (ollama.com/pricing, 2026-12: Free 1, Pro 3, Max 10). Requests beyond that queue, and a full queue rejects. Cap `:cloud` seats at the subscription's `concurrency`; with no subscription entry, confirm the plan before sizing the fleet.
 - Costs: a T2 fleet is cost-insensitive by tier, but a *brainstorm* fleet spends the same budget while producing only a decision — keep brainstorm seats at T1/T3 unless the question is genuinely T2.
 
 ### 4.7.6 Ask-user gate (extended)

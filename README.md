@@ -1,6 +1,6 @@
 # herdr-lab
 
-[![Version](https://img.shields.io/badge/version-0.46.0-blue)](#installation)
+[![Version](https://img.shields.io/badge/version-0.47.0-blue)](#installation)
 [![Type](https://img.shields.io/badge/type-agent%20skill-blueviolet)](#installation)
 [![Built with](https://img.shields.io/badge/built%20with-bioinfo--skill--creator-orange)](https://github.com/cheahhl814/bioinfo-skill-creator)
 
@@ -9,7 +9,7 @@ Use when the user mentions Herdr, asks to delegate to another agent, run paralle
 **Repository**: https://github.com/cheahhl814/herdr-lab
 
 > [!NOTE]
-> Current version: **v0.46.0** (updated 2026-12-19). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams; v0.45.0 teaches the `herdr-lab-desktop-mods` skill how to make a mod's UI look modern (headless `gpui-base` components, colour, motion, rich-text sanitisation) and restricts screenshots to `herdr-app shot`; v0.46.0 modernizes the plan pane (status colours and pills, urgent seats first, curved dependency links, a layout that reflows in narrow panes).
+> Current version: **v0.47.0** (updated 2026-12-21). The workflow is split into a router master + four independently symlinkable sub-skills: `herdr-lab-delegation` (planning, `hc` launch and wait, verification, saved teams), `herdr-lab-parallel`, `herdr-lab-brainstorm` and `herdr-lab-desktop-mods`. v0.40.0 removed support for the old `herdr` TUI CLI; v0.41.0 merged the `desktop` sub-skill into `delegation`; v0.42.0 adds verification receipts, provenance pins in the batch ledger, and an irreversible-actions list; v0.43.0 adds the `batch-plan` live plan pane (`herdr-batch.py plan <ledger>`) with a diagram per mode and an optional `role` per seat; v0.44.0 opens it from every mode's instructions and adds a roster view for saved agent teams; v0.45.0 teaches the `herdr-lab-desktop-mods` skill how to make a mod's UI look modern (headless `gpui-base` components, colour, motion, rich-text sanitisation) and restricts screenshots to `herdr-app shot`; v0.46.0 modernizes the plan pane (status colours and pills, urgent seats first, curved dependency links, a layout that reflows in narrow panes); v0.47.0 records the user's subscriptions in the routing profile so model choice follows what they pay for.
 
 ## Contents
 
@@ -124,9 +124,23 @@ python3 bin/herdr-capabilities.py --no-models  # fast pass, no model listing
 | Signal | Source | What it tells you |
 |:-------|:-------|:-----------------|
 | Installed | `command -v <executable>` | Which harnesses are actually on PATH here. |
-| Models | `pi --list-models`, `opencode models`, `ollama list` | What each installed harness can run. Harnesses with no CLI list (claude/codex/copilot/agy/gemini) pick the model in-TUI (`/model`) and report quota in-TUI (`/usage`, `/status`). |
+| Models | `pi --list-models`, `cmd --list-models`, `opencode models`, `ollama list` | What each installed harness can run. Harnesses with no CLI list (claude/codex/copilot/agy/gemini) pick the model in-TUI (`/model`) and report quota in-TUI (`/usage`, `/status`). |
 
 Run it once per session and reuse the result; re-run it if a seat fails to start. A missing binary is a fact to report, not a gap to work around silently.
+
+### Your routing profile (optional)
+
+The probe knows what is installed, not what you pay for. Tell it in `~/.config/herdr/routing.json`:
+
+```bash
+mkdir -p ~/.config/herdr
+cp bin/routing.example.json ~/.config/herdr/routing.json   # then edit
+```
+
+- **Tier picks** (`T0`–`T3`): the harness and model to use for each task tier, so the agent stops asking.
+- **`subscriptions`**: each plan you have, the harnesses that draw on it, its limits, what happens when it runs out, and per-model allowances or free caps. The agent uses it to spend free and high-allowance models first and to count seats per account.
+
+The file is yours: the skill reads it and never writes it. The probe checks it on every run, flagging an uninstalled harness, a model that is no longer listed, a passed renewal or `until` date, and entries older than 60 days. Without the file, the agent asks once which plans you have. Format: [`delegation/references/preflight-tiers.md`](delegation/references/preflight-tiers.md) step 0.
 
 ### Natural-language triggers
 
@@ -172,6 +186,7 @@ herdr-lab/
 │   ├── herdr-batch.py       # §1.6 batch ledger (new/set/show/todo/plan)
 │   ├── herdr-capabilities.py # §4.6 local fleet probe (installed / models / routing check)
 │   ├── install-templates.sh # install delegation/templates/*.md into ~/.config/herdr-core/templates/ (no-overwrite)
+│   ├── routing.example.json # example ~/.config/herdr/routing.json: tier picks + subscriptions
 │   ├── test_routing_check.py # self-check for the probe's routing validation
 │   ├── test_ledger_pins.py  # self-check for the ledger (pins, after, rounds, role, mode)
 │   └── test_plan_logic.mjs  # self-check for the plan pane logic (run with node)

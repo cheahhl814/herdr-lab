@@ -4,7 +4,8 @@ Discover model names and quota state at call time — never hardcode a model nam
 
 | Harness  | List models                   | Model flag | Quota/usage surface                                                                          |
 | -------- | ----------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| pi       | `pi --list-models [search]`   | `--provider`, `--model`, `--models` | `pi auth <cmd>` (provider readiness); Ollama models are compute-metered, not quota-capped    |
+| pi       | `pi --list-models [search]`   | `--provider`, `--model`, `--models` | `pi auth <cmd>` (provider readiness); Ollama Cloud and Command Code bill per account, see `subscriptions` |
+| cmd      | `cmd --list-models`           | `-m`/`--model <id>`, `--effort <level>` | web: Command Code Studio → Billing; plan facts in the routing profile's `subscriptions` |
 | opencode | `opencode models`             | model config; check `opencode --help` for a flag                                                     | in-TUI percentage indicator only                                                             |
 | claude   | no CLI list — in-TUI `/model` | `--model`, `--fallback-model` | in-TUI `/usage` or `/status` |
 | codex    | no CLI list — in-TUI `/model` | `-m`/`--model`, or `-c model="..."` | in-TUI `/status` |
@@ -31,6 +32,7 @@ Most harnesses block shell commands by default. Pass the flag on the `hc run` li
 | copilot  | `--allow-all-tools` (paths/URLs still asked)               | `--allow-all` / `--yolo`                                                  | none — use `--allow-tool` granularly                                            |
 | agy      | none — single switch only                                  | `--dangerously-skip-permissions`                                          | none                                                                            |
 | pi       | none needed — no permission popups by design               | none needed                                                               | none                                                                            |
+| cmd      | `--permission-mode accept-edits`                           | `--permission-mode yolo`                                                  | `--permission-mode plan` (or `--plan`)                                          |
 | opencode | none in `--help` — config-driven (`opencode.json` `permission`) | `--auto` (auto-approves every permission not explicitly denied — dangerous!) | none in `--help` — config-driven |
 
 **Escalation ladder** (agent blocked on approval): `hc read` to classify the prompt (§3) → single approval: send the confirmation key(s) → repeated approvals for the same action kind: pass the intermediate auto-approval flag on the **next** launch (never change flags mid-session) → secret/credential prompt: never auto-answer, escalate to the user (§5).
